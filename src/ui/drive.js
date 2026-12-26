@@ -1,5 +1,5 @@
 import { STOP } from "../ride/route";
-import { captions } from "../story";
+import { captions, stops } from "../story";
 
 /**
  * Two rides for recording, with nothing on the screen but the words. ?reel=1
@@ -38,12 +38,13 @@ export function reelRide(kind) {
   const pace = (i) => (road[i + 1][1] - road[i][1]) / (road[i + 1][0] - road[i][0]);
   const slope = (k) => (k < 1 || k > n - 2 ? 0 : Math.min((pace(k - 1) + pace(k)) / 2, 3 * pace(k - 1), 3 * pace(k)));
 
-  // a stop without words keeps the ones from the stop before it
+  // a stop without words keeps the ones from the stop before it, and one that is not in the story has none
   const words = { ...captions.stops, ...(kind === "short" && captions.short) };
   const lines = [];
   for (const { at, from, to, early } of plan) {
+    if (!stops.some((s) => s.id === at)) continue;
     if (words[at]) lines.push({ words: words[at], from: Math.max(0.25, from - early), to });
-    else if (at in STOP) lines[lines.length - 1].to = to;
+    else if (lines.length) lines[lines.length - 1].to = to;
   }
   const stay = kind === "short" ? 0.4 : 0.7;
   lines.forEach((l, i) => { l.to = i === lines.length - 1 ? Infinity : Math.min(l.to + stay, lines[i + 1].from - 0.08); });
