@@ -15,11 +15,13 @@
   import "/src/fonts/fonts.css";
   import { me, start } from "/src/story.js";
   import { startRide } from "/src/ride/engine.js";
-  document.querySelector("h1").textContent = me.name;
+  const name = document.querySelector("h1");
+  name.textContent = me.name;
   document.querySelector("p").textContent = start.lead;
   const state = { beat: 0, hold: true, still: true, snap: true, lean: 1.15, dpr: 1 };
   const ride = await startRide(document.getElementById("c"), state, "high");
   ride.frame(0.05);
   await document.fonts.ready;
+  for (let size = 104; name.offsetWidth > 610 && size > 40; size -= 2) name.style.fontSize = `${size}px`;
   window.ready = true;
 </script>

@@ -1,5 +1,6 @@
 import { education, jobs, me, reels, research, shops, skills, smaller, start, stops } from "./story";
 
+const Part = ({ title, show = true, children }) => (show ? <section><h2>{title}</h2>{children}</section> : null);
 const Links = ({ links }) => <p className="go">{links.map(([label, url]) => <a key={url} href={url}>{label}</a>)}</p>;
 const film = stops.find((s) => s.id === "film");
 
@@ -18,19 +19,17 @@ export default function Facts() {
         <ul className="links">{me.links.map(([name, url]) => <li key={url}><a href={url}>{name}</a></li>)}</ul>
       </header>
       <main>
-        <section>
-          <h2>Experience</h2>
+        <Part title="Experience" show={jobs.length > 0}>
           {jobs.map((j) => (
-            <article key={j.company}>
+            <article key={j.role + j.company}>
               <h3>{j.role}, {j.company}</h3>
               <p className="when">{j.when}{j.how ? `. ${j.how}` : ""}</p>
               <ul>{j.points.map((p) => <li key={p}>{p}</li>)}</ul>
               <p className="with">{j.stack}</p>
             </article>
           ))}
-        </section>
-        <section>
-          <h2>Projects</h2>
+        </Part>
+        <Part title="Projects" show={shops.length > 0}>
           {shops.map((s) => (
             <article key={s.id} id={s.id}>
               <h3>{s.title}</h3>
@@ -46,9 +45,8 @@ export default function Facts() {
               <ul>{smaller.map(([name, about, url]) => <li key={url}><a href={url}>{name}</a>. {about}.</li>)}</ul>
             </article>
           )}
-        </section>
-        <section>
-          <h2>Research</h2>
+        </Part>
+        <Part title="Research" show={research.length > 0}>
           {research.map((r) => (
             <article key={r.title}>
               <h3>{r.title}</h3>
@@ -56,17 +54,14 @@ export default function Facts() {
               {r.link && <Links links={[r.link]} />}
             </article>
           ))}
-        </section>
-        <section>
-          <h2>Education</h2>
+        </Part>
+        <Part title="Education" show={education.length > 0}>
           {education.map(([what, where]) => <article key={what}><h3>{what}</h3><p>{where}</p></article>)}
-        </section>
-        <section>
-          <h2>Skills</h2>
+        </Part>
+        <Part title="Skills" show={skills.length > 0}>
           <article><dl>{skills.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></article>
-        </section>
-        <section>
-          <h2>Outside work</h2>
+        </Part>
+        <Part title="Outside work" show={film || reels.length > 0}>
           {film && (
             <article>
               <h3>Films</h3>
@@ -80,7 +75,7 @@ export default function Facts() {
               <ul>{reels.map(([title, , url]) => <li key={url}><a href={url}>{title}</a></li>)}</ul>
             </article>
           )}
-        </section>
+        </Part>
       </main>
     </div>
   );

@@ -120,7 +120,7 @@ export default function App({ reel = "" }) {
       >
         <section data-beat="0" id="top" className="stop hero">
           <div>
-            <h1>{me.name}</h1>
+            <h1 className={me.name.length > 12 ? "long" : undefined}>{me.name}</h1>
             <p className="lead">{start.lead}</p>
             <p className="job">{start.job}</p>
             <div className="row">

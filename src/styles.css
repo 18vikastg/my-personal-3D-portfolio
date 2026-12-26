@@ -65,6 +65,7 @@ main { position: relative; z-index: 2; }
 .hero::before { content: ""; position: absolute; inset: 0 40% auto 0; height: 118svh; background: linear-gradient(90deg, rgb(226 238 214 / .72), rgb(226 238 214 / .5) 45%, transparent); -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
 .hero > div { position: relative; }
 .hero h1 { font-weight: 800; font-stretch: 125%; font-size: clamp(3.3rem, min(7.4vw, 13svh), 8.5rem); line-height: .82; letter-spacing: -.035em; margin-left: -.04em; white-space: nowrap; }
+.hero h1.long { font-size: clamp(2.8rem, min(5.3vw, 10svh), 6rem); line-height: .9; max-width: 7.4em; white-space: normal; text-wrap: balance; }
 .hero .lead { font-size: clamp(1.35rem, min(2.05vw, 3.6svh), 2.1rem); line-height: 1.2; font-weight: 600; max-width: 23ch; margin: clamp(1rem, 3svh, 1.9rem) 0 .8rem; text-wrap: pretty; }
 .hero .job { margin-bottom: 1.5rem; font-size: 1.2rem; font-weight: 600; }
 /* they step aside as the phone comes closer */
@@ -90,7 +91,7 @@ main { position: relative; z-index: 2; }
 .board.white { --bg: #f4f9fc; --fg: #10254a; --line: #2f77a8; --btn: #14408a; --btnfg: #fff; }
 .board.amber { --bg: #2a0c33; --line: #ffb52e; --btn: #ffb52e; --btnfg: #2a0c33; }
 .board.red { --bg: #8f1620; --line: #ffe9c2; --btn: #ffe9c2; --btnfg: #5f0d16; }
-.board.bare { background: none; text-align: center; width: min(100%, 44rem); margin-top: 46svh; }
+.board.bare { background: none; text-align: center; width: min(100%, 44rem); margin-top: 54svh; }
 .board.bare::before { display: none; }
 .board.bare h2 { font-weight: 300; font-stretch: 100%; font-size: clamp(2.2rem, 7vw, 5rem); letter-spacing: .12em; text-transform: uppercase; }
 .board.bare .row { justify-content: center; }
@@ -200,6 +201,7 @@ main { position: relative; z-index: 2; }
   .only-s { display: inline; }
   .hero > div { padding-top: 4.4rem; }
   .hero h1 { font-size: 14.6vw; }
+  .hero h1.long { font-size: 11.2vw; max-width: none; }
   .hero .lead { max-width: 31ch; font-size: 1.2rem; margin-block: .75rem .4rem; }
   .hero .job { font-size: 1.0625rem; margin-bottom: .8rem; }
   .board { padding: 1.35rem 1.3rem; }
