@@ -3,7 +3,6 @@ export function detectQuality() {
   const q = new URLSearchParams(location.search).get("q");
   if (["off", "low", "medium", "high"].includes(q)) return q;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
-  if (navigator.connection?.saveData) return "off";
   try {
     const c = document.createElement("canvas");
     if (!c.getContext("webgl2")) return "off";

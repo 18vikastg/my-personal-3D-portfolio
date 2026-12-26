@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+import { quiet } from "./calm";
 
 /** Inside a shop: one project, told in short parts. */
 export default function Shop({ shop, onClose, onNext }) {
@@ -23,7 +22,7 @@ export default function Shop({ shop, onClose, onNext }) {
             </button>
           </header>
           <div className="shop-body">
-            {shop.video && <video key={shop.id} src={shop.video[0]} poster={shop.video[1]} width="960" height="540" autoPlay={!calm()} controls={calm()} muted loop playsInline aria-label={`Short film of ${shop.title}`} />}
+            {shop.video && <video key={shop.id} src={shop.video[0]} poster={shop.video[1]} width="960" height="540" autoPlay={!quiet()} controls={quiet()} muted loop playsInline aria-label={`Short film of ${shop.title}`} />}
             {shop.image && <img src={shop.image} alt={`Screenshot of ${shop.title}`} loading="lazy" />}
             <dl>
               <dt>The problem</dt><dd>{shop.problem}</dd>

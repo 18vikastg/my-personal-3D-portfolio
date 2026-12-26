@@ -45,6 +45,8 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   const tier = { ...TIERS[tierName] };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !tier.print, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(state.hold) });
   renderer.shadowMap.enabled = tier.shadow > 0;
+  // the world itself is lighter than the pictures of it, but the films are not
+  if (navigator.connection?.saveData) tier.film = false;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.info.autoReset = false;
 

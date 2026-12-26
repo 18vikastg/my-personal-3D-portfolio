@@ -1,9 +1,9 @@
 import { STOP, WAY } from "../ride/route";
+import { calm } from "./calm";
 import { beatNow, scrollFor } from "./scroll";
 
 /** Keys that scroll the page or move along it. The rest, like H for the horn, don't stop the bus. */
 const MOVES = /^(Arrow|Page|Home|End|Tab| )/;
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let trip;
 
 /** Leaves the bus where it is. */
