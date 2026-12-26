@@ -226,7 +226,9 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     camera.fov = fov;
     // slide the picture away from the words: aside on wide screens, up on phones (down at the start, where the words are on top)
     if (tall) camera.setViewOffset(w, h, 0, h * (state.reel ? (holding ? -0.13 * shot.ease : 0) : (holding ? -sink(aspect) : 0.235) * lean), w, h);
-    else camera.setViewOffset(w, h, -w * (state.reel ? (holding ? 0.1 : Math.max(0, shot.side) * 0.16) * shot.ease : shot.side * 0.2 * lean), 0, w, h);
+    // the reel's words are small and low on the left: Home has room for them as it is
+    else if (state.reel) camera.setViewOffset(w, h, -w * (holding ? 0.1 * shot.ease : beat < 2 ? 0 : Math.max(0, shot.side) * 0.16), 0, w, h);
+    else camera.setViewOffset(w, h, -w * shot.side * 0.2 * lean, 0, w, h);
     camera.updateProjectionMatrix();
     dir.copy(shot.look).sub(shot.cam);
     const focus = holding ? hero.rig.position.clone() : shot.inside ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
