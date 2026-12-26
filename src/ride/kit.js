@@ -113,13 +113,13 @@ export class Builder {
     return this.add(BOX, color, [x, y + h / 2, z], o.r || [0, 0, 0], [w, h, d], { jitter: 0.025, ...o });
   }
   cyl(color, r, h, x = 0, y = 0, z = 0, o = {}) {
-    return this.add(o.fine ? CYL16 : CYL8, color, [x, y + h / 2, z], o.r || [0, 0, 0], [r, h, o.rz ?? r], o);
+    return this.add(o.fine ? CYL16 : o.rough ? CYL5 : CYL8, color, [x, y + h / 2, z], o.r || [0, 0, 0], [r, h, o.rz ?? r], o);
   }
   cone(color, r, h, x = 0, y = 0, z = 0, o = {}) {
     return this.add(CONE, color, [x, y + h / 2, z], o.r || [0, 0, 0], [r, h, r], o);
   }
   ball(color, r, x = 0, y = 0, z = 0, o = {}) {
-    return this.add(o.fine ? ICO2 : ICO1, color, [x, y, z], o.r || [0, 0, 0], Array.isArray(r) ? r : [r, r, r], o);
+    return this.add(o.fine ? ICO2 : o.rough ? ICO0 : ICO1, color, [x, y, z], o.r || [0, 0, 0], Array.isArray(r) ? r : [r, r, r], o);
   }
   /** A thin bar between two points. */
   bar(color, a, b, r = 0.05, o = {}) {
@@ -158,6 +158,7 @@ const CYL5 = new THREE.CylinderGeometry(1, 1, 1, 5);
 const CYL8 = new THREE.CylinderGeometry(1, 1, 1, 9);
 const CYL16 = new THREE.CylinderGeometry(1, 1, 1, 20);
 const CONE = new THREE.ConeGeometry(1, 1, 8);
+const ICO0 = new THREE.IcosahedronGeometry(1, 0);
 const ICO1 = new THREE.IcosahedronGeometry(1, 1);
 const ICO2 = new THREE.IcosahedronGeometry(1, 2);
 const PRISM = (() => {

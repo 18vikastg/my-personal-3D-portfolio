@@ -143,6 +143,16 @@ export function scatter(geo, mat, places, tint = 0.16, shadow = true) {
   return group;
 }
 
+/** A wood: whole trees by the road, and simpler ones without shadows in the distance. */
+export function wood(mat, places, seed, dark, light) {
+  const group = new THREE.Group(), far = (p) => Math.abs(p.d) > 92;
+  group.add(
+    scatter(plants.forest(seed, dark, light), mat, places.filter((p) => !far(p))),
+    scatter(plants.forest(seed, dark, light, true), mat, places.filter(far), 0.16, false)
+  );
+  return group;
+}
+
 const frond = (len, wide, droop, folds = 5) => {
   const pos = [];
   const pt = (t, s) => [t * len, Math.sin(t * 1.9) * len * 0.34 - t * t * droop, s * wide * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI) ];
@@ -164,26 +174,27 @@ export const plants = {
   /** Areca: a ringed pole with a small tight crown, the garden tree of the Malnad hills. */
   areca() {
     const b = new Builder(11);
-    for (let i = 0; i < 6; i++) b.cyl(i % 2 ? "#8fa08a" : "#a9b59a", 0.13 - i * 0.008, 1.75, 0, i * 1.75, 0);
-    b.cyl("#6fae4e", 0.17, 1.1, 0, 10.4, 0);
+    for (let i = 0; i < 6; i++) b.cyl(i % 2 ? "#8fa08a" : "#a9b59a", 0.13 - i * 0.008, 1.75, 0, i * 1.75, 0, { rough: true });
+    b.cyl("#6fae4e", 0.17, 1.1, 0, 10.4, 0, { rough: true });
     const f = frond(2.7, 0.42, 1.7);
     for (let i = 0; i < 9; i++) b.add(f, i % 2 ? "#2f8b4d" : "#4aa652", [0, 11.3, 0], [0, i * 0.7 + (i % 2) * 0.2, i % 3 === 0 ? 0.55 : 0.12], 1);
-    for (let i = 0; i < 7; i++) b.ball("#f08a24", 0.13, Math.cos(i) * 0.32, 10.2 - (i % 3) * 0.2, Math.sin(i) * 0.32);
+    for (let i = 0; i < 7; i++) b.ball("#f08a24", 0.14, Math.cos(i) * 0.32, 10.2 - (i % 3) * 0.2, Math.sin(i) * 0.32, { rough: true });
     return b.geometry();
   },
   coconut() {
     const b = new Builder(12);
-    for (let i = 0; i < 7; i++) b.cyl("#8c6a55", 0.24 - i * 0.015, 1.5, Math.sin(i * 0.25) * 0.7, i * 1.4, 0);
+    for (let i = 0; i < 7; i++) b.cyl("#8c6a55", 0.24 - i * 0.015, 1.5, Math.sin(i * 0.25) * 0.7, i * 1.4, 0, { rough: true });
     const f = frond(4.1, 0.6, 2.9, 6);
     for (let i = 0; i < 11; i++) b.add(f, i % 2 ? "#2d7a48" : "#5a9a44", [0.68, 10.2, 0], [0, i * 0.571, i % 3 === 0 ? 0.5 : 0.05], 1);
-    for (let i = 0; i < 5; i++) b.ball("#7e9a3a", 0.28, 0.68 + Math.cos(i * 1.26) * 0.38, 9.8, Math.sin(i * 1.26) * 0.38);
+    for (let i = 0; i < 5; i++) b.ball("#7e9a3a", 0.29, 0.68 + Math.cos(i * 1.26) * 0.38, 9.8, Math.sin(i * 1.26) * 0.38, { rough: true });
     return b.geometry();
   },
-  forest(seed, a = "#2b7350", c = "#3f8f58") {
-    const b = new Builder(seed);
-    b.cyl("#5a3d33", 0.32, 3.4, 0, 0, 0);
+  /** far = true is the same tree with fewer faces, for the distance. */
+  forest(seed, a = "#2b7350", c = "#3f8f58", far = false) {
+    const b = new Builder(seed), rough = far;
+    b.cyl("#5a3d33", 0.32, 3.4, 0, 0, 0, { rough });
     const r = rng(seed);
-    for (let i = 0; i < 6; i++) b.ball(i % 2 ? a : c, [1.7 + r() * 0.9, 1.25 + r() * 0.6, 1.7 + r() * 0.9], (r() - 0.5) * 2.8, 3.8 + i * 0.55, (r() - 0.5) * 2.8, { r: [r() * 3, r() * 3, 0] });
+    for (let i = 0; i < 6; i++) b.ball(i % 2 ? a : c, [1.7 + r() * 0.9, 1.25 + r() * 0.6, 1.7 + r() * 0.9], (r() - 0.5) * 2.8, 3.8 + i * 0.55, (r() - 0.5) * 2.8, { r: [r() * 3, r() * 3, 0], rough });
     return b.geometry();
   },
   /** Tabebuia: for a few weeks a year Bengaluru turns this pink. */

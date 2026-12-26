@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Builder, beside, fitText, rng, road, sign } from "../kit";
-import { ground, plants, scatter } from "../land";
+import { ground, plants, scatter, wood } from "../land";
 import { signs } from "../../story";
 
 /** The highway across the plains: wind turbines, boulders, a painted lorry. */
@@ -12,7 +12,7 @@ export function highway(mats) {
   for (let i = 0; i < 520; i++) { const s = r() < 0.6 ? -1 : 1, x = 255 + r() * 185, d = s * (6 + r() * 34); if (d > 0 && Math.abs(x - 351) < 4) continue; tf.push({ x, d, s: 0.6 + r() * 0.8, r: r() * 6 }); }
   for (let i = 0; i < 26; i++) co.push({ x: 285 + r() * 140, d: -(24 + r() * 40), s: 0.8 + r() * 0.5, r: r() * 6 });
   for (let i = 0; i < 90; i++) bushes.push({ x: 270 + r() * 165, d: -(16 + r() * 110), s: 0.3 + r() * 0.4, r: r() * 6 });
-  g.add(scatter(plants.boulder(), mats.lit, bl, 0.12), scatter(plants.tuft("#b98a32", "#e3b64a"), mats.leaf, tf, 0.2, false), scatter(plants.coconut(), mats.leaf, co, 0.1), scatter(plants.forest(6, "#7f8a3a", "#a59b3f"), mats.lit, bushes, 0.15));
+  g.add(scatter(plants.boulder(), mats.lit, bl, 0.12), scatter(plants.tuft("#b98a32", "#e3b64a"), mats.leaf, tf, 0.2, false), scatter(plants.coconut(), mats.leaf, co, 0.1), wood(mats.lit, bushes, 6, "#7f8a3a", "#a59b3f"));
 
   const b = new Builder(31);
   const rotors = [];

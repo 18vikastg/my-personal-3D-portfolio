@@ -16,8 +16,9 @@ export function detectQuality() {
   return mem < 4 || cores < 4 ? "medium" : "high";
 }
 
+/** `lcd` is how many frames each picture on the phone's screen stays up. */
 export const TIERS = {
-  high: { dpr: 1.75, shadow: 2048, print: true, samples: 4, rain: 900 },
-  medium: { dpr: 1.5, shadow: 1024, print: true, samples: 2, rain: 450 },
-  low: { dpr: 1.15, shadow: 0, print: false, samples: 0, rain: 220 },
+  high: { dpr: 1.75, shadow: 2048, print: true, samples: 4, rain: 900, lcd: 1 },
+  medium: { dpr: 1.5, shadow: 1024, print: true, samples: 2, rain: 450, lcd: 2 },
+  low: { dpr: 1.15, shadow: 0, print: false, samples: 0, rain: 220, lcd: 3 },
 };
