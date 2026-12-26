@@ -295,26 +295,33 @@ export const reels = [
 ];
 
 /**
- * The words on the reel (?reel=1 or ?reel=9:16), as [from, to, big line, small
- * line] in seconds. Up to 15 letters fit on the big line. src/ui/drive.js says
- * where the bus is at each second.
+ * The words on the reel: for each stop a big line, up to 15 letters, and a small
+ * one. A stop without words keeps the ones from the stop before. `short` has
+ * other words for the 30 second ride, which runs up the college stairs without
+ * stopping. When the bus is where, is in src/ui/drive.js.
  */
-export const captions = [
-  [0.3, 3, "No network", "Growing up in a village of 400"],
-  [7, 9.1, "Home", "Talkalkoppa, Karnataka"],
-  [9.6, 12.7, "Phone broken?", "Ask Vikas"],
-  [13.2, 14.7, "School", "Nisarani, until 2020"],
-  [17.2, 20.2, "Down the ghat", "PU college in Hebri"],
-  [21.2, 23.2, "Bengaluru", "A seat in engineering, 2022"],
-  [23.8, 28.6, "Four years", "One floor at a time"],
-  [29.4, 31.7, "Graduated", "May 2026"],
-  [32.3, 33.8, "Seven shops", "Seven things I built"],
-  [34, 35.3, "Too lazy", "to do anything twice"],
-  [35.7, 37.6, "3,000+ people", "work on software I built"],
-  [38, 39.3, "Best paper", "SYNERGY 2026"],
-  [39.7, 42.2, "Also, films", "I write and direct them"],
-  [43.4, 45.5, "Next stop?", "vikastg.vercel.app"],
-];
+export const captions = {
+  stops: {
+    top: ["No network", "Growing up in a village of 400"],
+    home: ["Home", "Talkalkoppa, Karnataka"],
+    phones: ["Phone broken?", "Ask Vikas"],
+    school: ["School", "Nisarani, until 2020"],
+    pu: ["Down the ghat", "PU college in Hebri"],
+    college: ["Bengaluru", "A seat in engineering, 2022"],
+    year1: ["First year", "A first program in C"],
+    year2: ["Second year", "The parts under everything"],
+    year3: ["Third year", "First commit, first internship"],
+    year4: ["Final year", "Two team projects I led"],
+    degree: ["Graduated", "May 2026"],
+    work: ["Seven shops", "Seven things I built"],
+    reels: ["Too lazy", "to do anything twice"],
+    plant: ["3,000+ people", "work on software I built"],
+    award: ["Best paper", "SYNERGY 2026"],
+    films: ["Also, films", "I write and direct them"],
+    next: ["Next stop?", "vikastg.vercel.app"],
+  },
+  short: { year1: ["Four years", "One floor at a time"], year2: null, year3: null, year4: null },
+};
 
 /* ------------------------------------------------------------------ */
 /* Only on the plain page, /facts                                       */

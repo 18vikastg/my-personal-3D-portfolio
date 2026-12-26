@@ -74,7 +74,8 @@ The school, the shops and the rest are built from code, not from 3D files, so yo
 
 Add these to the address:
 
-- `?reel=1` hides every button and drives the whole ride in 31 seconds, in the shape of your window.
+- `?reel=1` hides every button and drives the whole ride in 30 seconds, in the shape of your window.
+- `&long=1` takes 55 seconds instead and stays longer at every stop.
 - `?reel=9:16` keeps an upright frame in the middle of a wide window. `16:9`, `1:1` and `4:5` work too.
 - `&sound=1` adds the rain, the engine, the phone and the horn.
 - `&q=high` asks for the best picture, whatever the device.
