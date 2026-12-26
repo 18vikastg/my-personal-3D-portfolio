@@ -76,7 +76,8 @@ export function cinema(mats) {
   for (const s of [-1, 1]) { b.box("#5f0d16", 6, 0.5, 3.4, s * 11.9, 13, 0); for (let k = 0; k < 3; k++) b.box("#ffd27a", 1.1, 1.8, 0.1, s * (10 + k * 1.9), 8.8, 1.5, { glow: true, jitter: 0 }); }
   // canopy
   b.box("#3a0a12", 17, 0.9, 4.6, 0, 4.6, 3.4).box("#5b2413", 16.4, 0.08, 4.2, 0, 4.54, 3.4, { glow: true, jitter: 0 });
-  for (let i = 0; i < 15; i++) for (let k = 0; k < 4; k++) b.ball("#ffe39a", 0.13, -7.7 + i * 1.1, 4.5, 1.9 + k, { glow: true });
+  // none in the middle row, where the camera walks in
+  for (let i = 0; i < 15; i++) for (let k = 0; k < 4; k++) if (i !== 7) b.ball("#ffe39a", 0.13, -7.7 + i * 1.1, 4.5, 1.9 + k, { glow: true });
   for (let i = 0; i < 34; i++) b.ball(i % 2 ? "#fff3c8" : "#ff9a5a", 0.13, -8.4 + i * 0.51, 4.72, 5.75, { glow: true });
   for (let i = 0; i < 34; i++) b.ball(i % 2 ? "#ff9a5a" : "#fff3c8", 0.13, -8.4 + i * 0.51, 5.4, 5.75, { glow: true });
   // ticket window and queue

@@ -82,10 +82,10 @@ export function shotAt(beat, out, tall = false) {
   out.side = mono(list, (k) => k.side, i, t);
 
   if (i === 10) {
-    // Through the doors: line up with the entrance first, then walk in
-    const a = smooth(0, 0.42, t), z = smooth(0.12, 1, t), p = world(A, A.cam), q = world(B, B.cam), u = world(A, A.look), v = world(B, B.look);
-    beside(mix(p[0], q[0], a), mix(p[2], q[2], z), mix(p[1], 4.2, a) + smooth(0.5, 1, t) * (q[1] - 4.2), out.cam);
-    beside(mix(u[0], v[0], a), mix(u[2], v[2], smooth(0, 0.6, t)), mix(u[1], 5.6, a) + smooth(0.5, 1, t) * (v[1] - 5.6), out.look);
+    // Through the doors: line up with the entrance first, walk in low enough for the canopy, then look up
+    const a = smooth(0, 0.42, t), z = smooth(0.12, 1, t), up = smooth(0.84, 1, t), p = world(A, A.cam), q = world(B, B.cam), u = world(A, A.look), v = world(B, B.look);
+    beside(mix(p[0], q[0], a), mix(p[2], q[2], z), mix(mix(p[1], 4, a), q[1], up), out.cam);
+    beside(mix(u[0], v[0], a), mix(u[2], v[2], smooth(0, 0.6, t)), mix(mix(u[1], 5.6, a), v[1], up), out.look);
     out.t = smooth(0.3, 0.75, t);
     out.inside = t > 0.55;
     return out;
