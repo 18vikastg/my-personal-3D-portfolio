@@ -120,46 +120,68 @@ export function cinema(mats) {
   beside(CINEMA, -6.25, 5.06, mm.position); mm.rotation.y = road.yaw(CINEMA);
   g.add(tm, mm);
 
-  const tex = new THREE.TextureLoader().load(signs.cinema.poster);
+  const { poster, film, light = "#e01a20" } = signs.cinema;
+  const SCREEN = [19.4, 10.06];
+  const u = { m: { value: null }, part: { value: new THREE.Vector2(1, 1) }, video: { value: 0 }, uTime: U.uTime };
+  /** Fills the screen with a picture of any shape, and keeps its middle. */
+  const show = (map, width, height, video) => {
+    const wide = width / height / (SCREEN[0] / SCREEN[1]);
+    u.part.value.set(Math.min(1, 1 / wide), Math.min(1, wide));
+    u.m.value = map;
+    u.video.value = Number(video);
+  };
+  const tex = new THREE.TextureLoader().load(poster, ({ image }) => { if (!u.video.value) show(tex, image.width, image.height, false); });
   tex.colorSpace = THREE.SRGBColorSpace;
+  u.m.value = tex;
   for (const s of [-1, 1]) {
     const p = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 4.8), mats.signMat(tex, true));
     beside(CINEMA + s * 11, -10.35, 4.4, p.position); p.rotation.y = road.yaw(CINEMA);
     g.add(p);
   }
-  // The screen shows the red frame from the film's poster, breathing like a projector
+  // The screen breathes like a projector. It shows the poster, or your film once that plays.
   const scr = new THREE.ShaderMaterial({
-    uniforms: { m: { value: tex }, uTime: U.uTime },
+    uniforms: u,
     vertexShader: `varying vec2 v; void main(){ v=uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform sampler2D m; uniform float uTime; varying vec2 v;
+    fragmentShader: `uniform sampler2D m; uniform vec2 part; uniform float uTime, video; varying vec2 v;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
       void main(){
-        float z = 1. - .035*sin(uTime*.12);
-        vec2 q = (v-.5)*z+.5;
-        vec2 t = vec2(q.x, mix(.322,.681,q.y));
-        vec3 c = texture2D(m, t).rgb;
+        float z = 1. - .035*sin(uTime*.12)*(1.-video);
+        vec3 c = texture2D(m, (v-.5)*z*part+.5).rgb;
         float f = .97 + .05*sin(uTime*17.)*sin(uTime*7.3);
-        c *= 1.65*f; c += (h(v*900.+uTime)-.5)*.02;
+        c = video > .5 ? pow(c, vec3(2.2))*1.15*f : c*1.65*f;
+        c += (h(v*900.+uTime)-.5)*.02;
         float s = smoothstep(.0025,.0,abs(v.x - h(vec2(floor(uTime*3.),1.)))) * step(.8,h(vec2(floor(uTime*3.),2.)));
         c += s*.1;
         gl_FragColor = vec4(c,1.);
         #include <colorspace_fragment>
       }`,
   });
-  const screen = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.06), scr);
+  const screen = new THREE.Mesh(new THREE.PlaneGeometry(...SCREEN), scr);
   beside(CINEMA, -53.8, 6.6, screen.position); screen.rotation.y = road.yaw(CINEMA);
-  const spill = new THREE.Mesh(new THREE.PlaneGeometry(46, 30), halo("#e01a20", 0.5));
+  const spill = new THREE.Mesh(new THREE.PlaneGeometry(46, 30), halo(light, 0.5));
   beside(CINEMA, -53.4, 6.6, spill.position); spill.rotation.y = road.yaw(CINEMA);
+
+  // Nothing of the film is loaded until the bus is on its way there
+  let reel = null, rolling = false;
+  const roll = (on) => {
+    if (!film || on === rolling) return;
+    rolling = on;
+    if (!reel) {
+      reel = Object.assign(document.createElement("video"), { src: film, muted: true, loop: true, playsInline: true });
+      reel.addEventListener("playing", () => show(new THREE.VideoTexture(reel), reel.videoWidth, reel.videoHeight, true), { once: true });
+    }
+    if (on) reel.play().catch(() => {}); else reel.pause();
+  };
   // projector beam
   const beam = new THREE.Mesh(
     new THREE.ConeGeometry(9, 40, 4, 1, true).rotateY(Math.PI / 4).translate(0, -20, 0).rotateX(Math.PI / 2),
-    new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime },
+    new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, light: { value: new THREE.Color(light) } },
       vertexShader: `varying float z; varying vec3 p; void main(){ z=-position.z/40.; p=position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform float uTime; varying float z; varying vec3 p; void main(){ float d = .7+.3*sin(p.x*1.3+uTime)*sin(p.y*1.7-uTime*.7); gl_FragColor = vec4(vec3(1.,.25,.2)*.07*d*(1.-z*.6), 1.); }` })
+      fragmentShader: `uniform float uTime; uniform vec3 light; varying float z; varying vec3 p; void main(){ float d = .7+.3*sin(p.x*1.3+uTime)*sin(p.y*1.7-uTime*.7); gl_FragColor = vec4(mix(light, vec3(1.), .2)*.075*d*(1.-z*.6), 1.); }` })
   );
   beside(CINEMA, -14, 11.5, beam.position); beam.rotation.y = road.yaw(CINEMA); beam.rotation.x = -0.1;
   g.add(screen, spill, beam);
-  return { group: g, from: 790, to: 925, update({ b: beat }) { beam.visible = spill.visible = beat > 10.2 && beat < 11.8; } };
+  return { group: g, from: 790, to: 925, update({ b: beat }) { beam.visible = spill.visible = beat > 10.2 && beat < 11.8; roll(beat > 9.6 && beat < 11.9); } };
 }
 
 /** Morning again, an open road, and a sign with nothing on it yet. */
