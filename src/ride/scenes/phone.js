@@ -241,6 +241,8 @@ export function heroPhone(mats, view) {
       look.applyMatrix4(rig.matrixWorld);
       camera.lookAt(look);
     },
+    /** The hand comes back, and has to look for network again. */
+    reset() { sig = x = y = since = 0; },
     /** @returns how good the signal is, 0 to 1 */
     update(t, dt, { mx, my, moved, dive, found }) {
       // without a pointer the hand searches by itself, and finds the spot after a few seconds

@@ -299,14 +299,19 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     await idle();
     if (state.dead) { stop(); return null; }
   }
-  state.beat = state.want ?? real; state.snap = true;
-  t = 0; found = false;
-  frame(0);
-  state.snap = false;
+  /** Starts the clock at the beat the page is at, with the phone looking for network. */
+  function start() {
+    t = 0; found = false; state.snap = true;
+    hero.reset();
+    frame(0);
+    state.snap = false;
+  }
+  state.beat = state.want ?? real;
+  start();
   if (!state.hold) { prev = performance.now(); raf = requestAnimationFrame(loop); }
 
   return {
-    stop, frame,
+    start, stop, frame,
     hover(x, y) {
       const p = pick(x, y);
       if (p !== hover) { hover = p; document.documentElement.classList.toggle("over-shop", Boolean(p)); }

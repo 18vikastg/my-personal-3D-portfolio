@@ -51,8 +51,11 @@ export default function App({ reel = "" }) {
 
   const toot = useCallback(() => { horn(); state.current.horn = 1; }, [state]);
   const toggleSound = () => { soundOn(!sound); setSound(!sound); };
-  // ?reel=1&sound=1 has sound too, from the first tap on
-  const onReelTap = useCallback(() => { if (new URLSearchParams(location.search).has("sound")) { soundOn(true); setSound(true); } }, []);
+  const onReelTap = useCallback(() => {
+    ride.current?.start();
+    // ?reel=1&sound=1 has sound too, which browsers only allow after a tap
+    if (new URLSearchParams(location.search).has("sound")) { soundOn(true); setSound(true); }
+  }, [ride]);
   useEffect(() => {
     if (!sound) return;
     const id = setInterval(() => soundFrame(state.current), 60);

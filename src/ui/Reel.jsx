@@ -24,7 +24,7 @@ export default function Reel({ state, live, shape, onTap, children }) {
     let raf, start = performance.now() + 500;
     const run = (now) => { raf = requestAnimationFrame(run); at(Math.min(REEL_END, Math.max(0, (now - start) / 1000))); };
     raf = requestAnimationFrame(run);
-    const again = () => { start = performance.now(); onTap(); };
+    const again = () => { start = performance.now(); at(0); onTap(); };
     addEventListener("pointerdown", again);
     addEventListener("keydown", again);
     return () => { cancelAnimationFrame(raf); removeEventListener("pointerdown", again); removeEventListener("keydown", again); };
