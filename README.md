@@ -4,7 +4,9 @@
 
 **[vikastg.vercel.app](https://vikastg.vercel.app)**
 
-My portfolio is one bus ride. It starts in the village I grew up in, with a keypad phone looking for network. You go in through the phone's screen, scroll to drive, and end at a road sign where you type your company's name.
+My portfolio is one bus ride with 19 stops. It starts in the village I grew up in, with a keypad phone looking for network. You go in through the phone's screen, ride down the ghat to college, climb the four floors of an engineering degree, pass a street where every shop is a project of mine, and end at a road sign where you type your company's name.
+
+Scroll to drive, use the arrow keys, pick a stop from the list, or press "Drive me" and the bus does it for you.
 
 You can take the code and tell your own story with it. Nearly everything you need is in one file.
 
@@ -30,8 +32,8 @@ Then open the address it prints.
 | `me` | The big name, the side of the bus, the number plate, your links |
 | `meta` | The browser tab, search results and link previews |
 | `start` | The first screen, and what the phone says |
-| `signs` | The school, the milestone, the stall, the plant, the hoarding, the cinema and the last road sign |
-| `stops` | The boards you read on the way. Delete a stop and the bus drives past it |
+| `signs` | The two schools, the hill road, the college and what is written on its walls, the stall, the plant, the hoarding, the cinema and the last road sign |
+| `stops` | The boards you read on the way, the names on the route at the bottom, and the parts it is divided into. Delete a stop and the bus drives past it |
 | `shops` | Your projects, one shop each. One to seven fit on the street |
 | `reels`, `captions` | Your videos, and the words in reel mode |
 | `jobs`, `smaller`, `research`, `education`, `skills` | Only the plain page at `/facts` |
@@ -41,9 +43,16 @@ Every sign has room for a second language, in `local`. It is Kannada here. Leave
 **2. Swap the files.** Please don't publish my story as yours. Replace these:
 
 - `public/Vikas_T_G_Resume.pdf` with your résumé, and its name in `me.resume`
-- `public/work` and `public/film` with your screenshots and clips
+- `public/film` with short recordings of your projects, 8 seconds or so, and a picture for each. They play inside the shops, and on the big screens above them. The screens share one film, so make it again when a recording changes (this needs [ffmpeg](https://ffmpeg.org)):
+
+```bash
+npm run screens
+```
+
 - `public/silent-stories/antardrishti-poster.webp` with any upright picture. It hangs outside the cinema and fills the screen inside. A film of your own can play there instead, see `signs.cinema`
 - `public/favicon.svg` with your icon
+
+A shop with an `image` instead of a `video` shows that picture. With neither, it keeps its windows.
 
 **3. Repaint the pictures.** People without 3D see a painting of every stop, and so does everyone else while the 3D loads. This draws them again from your version, with the link preview and the home screen icon:
 
@@ -62,13 +71,18 @@ The school, the shops and the rest are built from code, not from 3D files, so yo
 
 | File | What is in it |
 | --- | --- |
+| `src/ride/route.js` | The stops in order, and how long the way to each one takes |
 | `src/ride/camera.js` | The shot list: one line for each stop, with a second one for upright phones |
-| `src/ride/scenes/village.js` | The house, the paddies, the repair table, the school |
 | `src/ride/scenes/phone.js` | The phone and the hand |
-| `src/ride/scenes/highway.js`, `street.js`, `stall.js`, `plant.js`, `night.js` | The rest of the road, in order. `night.js` has the hoarding, the cinema and the last sign |
+| `src/ride/scenes/village.js` | The house, the paddies, the repair table, the school |
+| `src/ride/scenes/ghat.js` | The hill road with its hairpins, the waterfall and the college at the bottom |
+| `src/ride/scenes/campus.js` | The engineering college: a floor for each year, the stairs, and the party on the roof |
+| `src/ride/scenes/street.js`, `screens.js` | The shops, and the big screens above them |
+| `src/ride/scenes/highway.js`, `stall.js`, `plant.js`, `night.js` | The rest of the road. `night.js` has the hoarding, the cinema and the last sign |
 | `src/ride/bus.js` | The bus |
+| `src/ride/people.js`, `body.js`, `moves.js` | Everybody you see: what they wear, how they are built, and how they walk, work, wave and cheer |
 | `src/ride/look.js` | The light and colours of each part of the day, and the ink lines |
-| `src/ride/kit.js` | Boxes, balls, people. `MY_SHIRT` is the yellow shirt you see at most of the stops. That's me |
+| `src/ride/kit.js` | Boxes, balls, signs. `MY_SHIRT` is the yellow shirt you see at most of the stops. That's me |
 
 ## Record it
 
@@ -93,6 +107,8 @@ The first click fills the screen and starts the sound. Turn on your screen recor
 - Each scene is merged into a handful of meshes with colours painted on the corners, which keeps a whole street cheap to draw.
 - The world has three levels of detail. If a device still can't keep up, it drops resolution, then shadows, then shows the paintings. People who ask for less motion get the paintings from the start.
 - The phone's screen is the real village, drawn at 96 by 54 dots in four greens.
+- Everybody shares one body with sixteen bones. Walking, typing and waving are worked out in the browser, so there are no animation files.
+- The seven films above the shops are one small video, and it only plays while you are on that street.
 - Rain, engine and horn are made in the browser. Sound is off until you turn it on. Press H for the horn.
 - `/facts` has the same story on one plain page, for people in a hurry.
 
