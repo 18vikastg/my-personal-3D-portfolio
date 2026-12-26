@@ -1,6 +1,7 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, person, rng, road, sign } from "../kit";
+import { Builder, MY_SHIRT, beside, fitText, rng, road, sign } from "../kit";
 import { plants, scatter } from "../land";
+import { person, stroll } from "../people";
 import { shops } from "../../story";
 
 const WALLS = ["#f2b134", "#3aa6a0", "#ef7f5a", "#5a7fc4", "#e9a0b4", "#8fbf6a", "#f4dcae", "#b889c9"];
@@ -98,20 +99,29 @@ export function street(mats) {
     b.ball(["#ffd76a", "#ff8f6a", "#fff3c8"][k % 3], 0.13, p.x, p.y, p.z, { glow: true });
     if (k) { const q = beside(x + Math.sin(k - 1) * 0.2, -9 + ((k - 1) / 12) * 16, 8.3 - Math.sin(((k - 1) / 12) * Math.PI) * 1.5); b.bar("#3a2430", q.toArray(), [p.x, p.y + 0.1, p.z], 0.02); }
   }
-  for (let i = 0; i < 40; i++) {
-    const x = 436 + r() * 190, far = r() < 0.75;
-    if (x > 576 && x < 592) continue;
-    b.roadside(x, far ? -7.6 + r() * 1.6 : 7, 0.28);
-    const saree = i % 3 === 0;
-    person(b, 0, 0, SHIRTS[i % 6], { r: r() * 6, wear: saree ? "saree" : "trousers", legs: saree ? ["#7d2b5a", "#1f6f8a", "#b4281c"][i % 9 / 3 | 0] : ["#33405e", "#4a3a35", "#2c4a4a"][i % 3], hair: saree ? "bun" : "short", pose: i % 4 === 1 ? "hold" : "stand", skin: ["#8a5536", "#9c6442", "#7a4a30"][i % 3] });
+  // People: some walk past the shops, some stop to talk, some look at their phones
+  const dress = (i) => i % 3 === 0 ? { wear: "saree", legs: ["#7d2b5a", "#1f6f8a", "#b4281c"][(i / 3) % 3 | 0], hair: "bun" } : i % 7 === 2 ? { wear: "kurta", legs: "#f7f1df", hair: "bun", extra: SHIRTS[(i + 3) % 6] } : { legs: ["#33405e", "#4a3a35", "#2c4a4a"][i % 3], bag: i % 5 === 1, extra: "#2c3a5e" };
+  for (let i = 0; i < 18; i++) {
+    const from = 436 + r() * 150, far = i % 4 !== 3, long = 26 + r() * 26, d = far ? -7.5 + r() * 1.5 : 6.9, back = r() < 0.5;
+    const place = (k, out) => beside(from + (back ? 1 - k : k) * long, d, 0.28, out);
+    person(b, 0, 0, SHIRTS[i % 6], { ...dress(i), load: i % 6 === 4 ? "phone" : undefined, path: stroll(place, long, { speed: 0.95 + r() * 0.5, rest: 1 + r() * 4, start: r() }) });
+  }
+  for (let i = 0; i < 9; i++) {
+    const x = 440 + r() * 180;
+    if (x > 574 && x < 592) continue;
+    b.roadside(x, -7.3 + r() * 1.1, 0.28, r() * 6);
+    if (i % 3 === 2) person(b, 0, 0, SHIRTS[i % 6], { ...dress(i + 1), pose: "look" });
+    else { person(b, -0.42, 0, SHIRTS[i % 6], { ...dress(i), r: Math.PI / 2, pose: "talk", eyes: 0.3 }); person(b, 0.42, 0, SHIRTS[(i + 2) % 6], { ...dress(i + 1), r: -Math.PI / 2, pose: "talk", eyes: 0.3 }); }
     b.end();
   }
   // The one in yellow is up a ladder, still painting
   b.roadside(shopX(1) + 3.6, -7.9, 0.28);
   for (const k of [-0.28, 0.28]) b.bar("#c98a4a", [k, 0, 0.75], [k, 3.6, -0.55], 0.045);
   for (let k = 0; k < 7; k++) b.bar("#c98a4a", [-0.28, 0.4 + k * 0.45, 0.6 - k * 0.163], [0.28, 0.4 + k * 0.45, 0.6 - k * 0.163], 0.032);
-  person(b, 0, 0.42, MY_SHIRT, { y: 1.72, r: Math.PI, pose: "reach", legs: "#33405e" });
-  b.cyl("#e8413a", 0.15, 0.24, 0.42, 2.7, 0.1).bar("#7a4a2c", [-0.3, 3.8, 0.33], [-0.3, 4.2, 0.12], 0.03).box("#fff6e4", 0.14, 0.12, 0.06, -0.3, 4.18, 0.1);
+  const brush = new Builder(2).bar("#7a4a2c", [0, 0.1, 0], [0, -0.18, 0], 0.02).box("#fff6e4", 0.09, 0.13, 0.04, 0, -0.3, 0).build(mats);
+  g.add(brush);
+  person(b, 0, 0.42, MY_SHIRT, { y: 1.72, r: Math.PI, pose: "paint", close: true, eyes: 0, tool: brush, load: "brush" });
+  b.cyl("#e8413a", 0.15, 0.24, 0.42, 2.7, 0.1);
   b.end();
   g.add(b.build(mats));
 
@@ -160,7 +170,8 @@ const OUTSIDE = {
     for (const x of [-4.4, 4.4]) for (let k = 0; k < 9; k++) b.ball("#d3261f", [0.13, 0.2, 0.13], x + Math.sin(k * 2) * 0.05, 2.7 - k * 0.19, 1.6);
     b.bar("#8c98a0", [3.1, 1.32, 0.9], [3.1, 2.2, 0.9], 0.03).bar("#8c98a0", [2.6, 2.15, 0.9], [3.6, 2.15, 0.9], 0.025).cyl("#d8962c", 0.26, 0.05, 2.6, 1.62, 0.9, { fine: true }).cyl("#d8962c", 0.26, 0.05, 3.6, 1.62, 0.9, { fine: true });
     for (const x of [2.6, 3.6]) b.bar("#8c98a0", [x, 2.15, 0.9], [x, 1.66, 0.9], 0.012);
-    person(b, 2.4, 3.5, "#c2476b", { r: Math.PI + 0.3, y: 0.28, wear: "saree", legs: "#1f6f8a", hair: "bun", pose: "hold" });
+    person(b, 2.4, 3.5, "#c2476b", { r: Math.PI + 0.3, y: 0.28, wear: "saree", legs: "#1f6f8a", hair: "bun", pose: "talk" });
+    person(b, 2.1, -0.3, "#f7f1df", { y: 0.35, pose: "talk", light: 0.5 });
   },
   /** A red post box, and the mail that goes in it. */
   post(b, r) {
@@ -171,14 +182,14 @@ const OUTSIDE = {
   notices(b) {
     b.box("#5b3322", 3.4, 2, 0.15, 3.2, 0.8, 2.3).box("#2c6e63", 3.1, 1.7, 0.2, 3.2, 0.95, 2.3);
     for (let k = 0; k < 7; k++) b.box(["#fff7e2", "#ffd76a", "#bfe0ee"][k % 3], 0.55, 0.65, 0.24, 2.05 + (k % 4) * 0.75, 1.1 + Math.floor(k / 4) * 0.8, 2.3);
-    ["#f7f1df", "#2f77a8", "#e8413a"].forEach((c, k) => person(b, 1.6 + k * 1.2, 3.4, c, { y: 0.28, r: Math.PI + (k - 1) * 0.3, hair: k === 2 ? "bun" : "short" }));
+    ["#f7f1df", "#2f77a8", "#e8413a"].forEach((c, k) => person(b, 1.6 + k * 1.2, 3.4, c, { y: 0.28, r: Math.PI + (k - 1) * 0.3, pose: k === 1 ? "talk" : "stand", eyes: 0, idcard: true, bag: k !== 1, extra: "#2f77a8", hair: k === 2 ? "bun" : "short", wear: k === 2 ? "kurta" : "trousers" }));
   },
   /** A line of people, a token board, and the one who can’t wait. */
   queue(b) {
-    ["#e9a0b4", "#f7f1df", "#5a7fc4", "#8fbf6a"].forEach((c, k) => person(b, -4.1 + k * 1.15, 2.6, c, { y: 0.28, r: Math.PI / 2, pose: k % 2 ? "hold" : "stand", hair: k ? "short" : "grey" }));
+    ["#e9a0b4", "#f7f1df", "#5a7fc4", "#8fbf6a"].forEach((c, k) => person(b, -4.1 + k * 1.15, 2.6, c, { y: 0.28, r: Math.PI / 2, pose: k % 2 ? "look" : "stand", hair: k ? "short" : "grey" }));
     b.box("#2f77a8", 0.62, 0.1, 0.6, 1.4, 0.72, 2.6).box("#2f77a8", 0.08, 0.62, 0.6, 1.1, 0.78, 2.6);
     for (const z of [2.25, 2.95]) b.add(new THREE.TorusGeometry(0.34, 0.035, 5, 18), "#1b1719", [1.35, 0.64, z]);
-    person(b, 1.35, 2.6, "#d86aa0", { y: 0.32, r: Math.PI / 2, pose: "sit", hair: "grey" });
+    person(b, 1.35, 2.6, "#d86aa0", { y: 0.28, r: Math.PI / 2, pose: "sit", seat: 0.54, hair: "grey" });
     b.box("#1b1012", 1.6, 0.9, 0.2, 3.4, 2.05, 1.6).box("#ff5a3c", 0.9, 0.5, 0.24, 3.4, 2.25, 1.6, { glow: true });
     b.box("#fff", 0.9, 0.9, 0.1, 4.5, 1.7, 0.4).box("#d3261f", 0.22, 0.6, 0.14, 4.5, 1.85, 0.4).box("#d3261f", 0.6, 0.22, 0.14, 4.5, 2.04, 0.4);
   },
@@ -186,20 +197,21 @@ const OUTSIDE = {
   interview(b) {
     b.box("#7b4a2c", 1.9, 0.1, 1, 0, 1.0, 2.6).box("#5b3322", 0.12, 0.75, 0.8, -0.8, 0.3, 2.6).box("#5b3322", 0.12, 0.75, 0.8, 0.8, 0.3, 2.6);
     for (const s of [-1, 1]) b.box("#a3171c", 0.6, 0.08, 0.6, s * 1.55, 0.72, 2.6).box("#a3171c", 0.08, 0.8, 0.6, s * 1.85, 0.75, 2.6);
-    person(b, -1.55, 2.6, "#f7f1df", { r: Math.PI / 2, y: 0.32, pose: "sit" });
-    person(b, 1.55, 2.6, "#1f4f93", { r: -Math.PI / 2, y: 0.32, pose: "sit", hair: "bun" });
+    person(b, -1.55, 2.6, "#f7f1df", { r: Math.PI / 2, y: 0.28, pose: "sit", seat: 0.52, top: 0.82, eyes: 0.2 });
+    person(b, 1.55, 2.6, "#1f4f93", { r: -Math.PI / 2, y: 0.28, pose: "sit", seat: 0.52, top: 0.82, then: "write", wear: "kurta", hair: "bun", eyes: 0.2 });
     b.box("#fff7e2", 0.4, 0.02, 0.5, 0.1, 1.1, 2.6);
   },
   /** A half-painted poster on an easel. */
   easel(b) {
     b.bar("#7b4a2c", [-3.9, 0.3, 2.4], [-3.4, 3, 2.1], 0.06).bar("#7b4a2c", [-2.1, 0.3, 2.4], [-2.6, 3, 2.1], 0.06);
     b.box("#fff7e2", 2.4, 1.9, 0.08, -3, 1.0, 2.35).ball("#f2b22d", [0.5, 0.5, 0.05], -3.4, 2.2, 2.4).box("#ef7f5a", 1.2, 0.5, 0.1, -2.6, 1.25, 2.36).box("#2f77a8", 0.7, 0.8, 0.1, -3.7, 1.15, 2.36);
-    person(b, -1.4, 2.8, "#3aa66a", { r: -1.8, y: 0.28, pose: "hold" });
+    person(b, -2.7, 3.05, "#3aa66a", { r: Math.PI - 0.25, y: 0.28, pose: "paint", eyes: 0 });
     ["#e8413a", "#2f77a8", "#f2b22d"].forEach((c, k) => b.cyl(c, 0.16, 0.3, -2.4 + k * 0.4, 0.3, 3.1));
   },
   /** Arcade machines. */
   arcade(b) {
     for (const x of [-3.2, -1.9]) b.box("#2c1f4a", 1.05, 1.9, 0.9, x, 0.3, 2.1).box("#ffcb2e", 1.1, 0.35, 0.95, x, 2.1, 2.1, { glow: true }).box("#53e0c0", 0.8, 0.6, 0.06, x, 1.35, 2.56, { glow: true }).box("#e8413a", 0.9, 0.12, 0.4, x, 1.05, 2.7);
-    person(b, -3.2, 3.5, "#35a7c9", { r: Math.PI, y: 0.28, pose: "work" });
+    person(b, -3.2, 3.12, "#35a7c9", { r: Math.PI, y: 0.28, pose: "type", top: 0.86, eyes: 0 });
+    person(b, -1.8, 3.6, "#e9a0b4", { r: Math.PI + 0.5, y: 0.28, s: 0.74, pose: "cheer", wear: "shorts", eyes: 0 });
   },
 };

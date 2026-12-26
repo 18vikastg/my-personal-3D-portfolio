@@ -1,7 +1,9 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, person, rng, road, sign, smooth } from "../kit";
+import { Builder, MY_SHIRT, beside, fitText, rng, road, sign, smooth } from "../kit";
 import { TERRACES, ground, plants, scatter, wood } from "../land";
 import { U, mood } from "../look";
+import { person, stroll } from "../people";
+import { STOP } from "../route";
 import { signs } from "../../story";
 import { handset } from "./phone";
 import { halo } from "./night";
@@ -19,7 +21,8 @@ export function villageScene(mats) {
   const crop = paddies(b, mats, r);
   g.add(crop.group);
   greenery(g, mats, r);
-  house(b);
+  const home = house(b, mats);
+  g.add(home.group);
   for (const [x, d, s, wall] of [[146, -24, 0.86, "#cfe3d2"], [164, -37, 0.8, LIME], [141, -47, 0.78, "#f3cfae"], [92, -68, 0.72, LIME], [70, -73, 0.7, "#cfe3d2"], [48, -70, 0.72, "#f3cfae"], [122, -56, 0.75, "#f7e3b0"]]) cottage(b, x, d, s, wall);
   for (const [x, d, s] of [[133, -33, 1], [104.5, -31, 0.85], [152, -41, 0.9]]) haystack(b, x, d, s);
   cart(b, 137, -13.5);
@@ -27,15 +30,14 @@ export function villageScene(mats) {
   poles(b);
 
   // People at work in the fields, under the woven rain covers worn there
-  for (const [x, row, turn, shirt] of [[66, 1, 0.4, "#f7f1df"], [69.5, 1, -0.3, "#c2476b"], [49, 2, 0.8, "#f2b22d"], [90, 2, -0.6, "#f7f1df"]]) {
+  for (const [x, row, turn, shirt] of [[63.5, 1, 0.5, "#e9a0b4"], [66, 1, 0.4, "#f7f1df"], [68.6, 1, 0.3, "#c2476b"], [49, 2, 0.8, "#f2b22d"], [51.4, 2, 0.7, "#5b8fb0"], [90, 2, -0.6, "#f7f1df"]]) {
     b.roadside(x, (TERRACES[row][0] + TERRACES[row + 1][0]) / 2, TERRACES[row][1] - 0.12);
-    person(b, 0, 0, shirt, { r: turn, pose: "bend", wear: "lungi", legs: "#d8cdb4" });
-    b.at(0, 0, 0, turn).pitch(0, 0.86, 0, 1.0).cone("#d3a456", 0.4, 1.2, 0, 0.98, -0.12, { jitter: 0.12 }).end().end();
+    person(b, 0, 0, shirt, { r: turn, pose: "plant", wear: "lungi", legs: "#d8cdb4", cover: true, extra: "#d3a456", eyes: 0 });
     b.end();
   }
-  // Someone coming home along the road with an umbrella
-  b.roadside(84, 4.1); person(b, 0, 0, "#e9a0b4", { r: 1.4, wear: "saree", legs: "#7d2b5a", hair: "bun", pose: "hold" });
-  b.at(0, 0, 0, 1.4).bar("#2b1d1c", [0, 1.1, 0.3], [0, 2.35, 0.2], 0.02).add(new THREE.ConeGeometry(0.85, 0.36, 9), "#22222c", [0, 2.42, 0.2]).end().end();
+  // Someone coming home along the road with an umbrella, and someone on the way out with a pot
+  g.add(walker(b, mats, "umbrella", [77, 97], 3.9, 1.05, "#e9a0b4", { wear: "saree", legs: "#7d2b5a", hair: "bun" }));
+  g.add(walker(b, mats, "head", [150, 124], 4.6, 1.15, "#2f77a8", { wear: "saree", legs: "#e0a030", hair: "bun" }));
 
   // The tower. One bar on a good day.
   const tx = -4, td = -138, ty = ground(tx, td);
@@ -79,6 +81,7 @@ export function villageScene(mats) {
     group: g, from: -400, to: 330,
     update(env) {
       const { t, horn } = env;
+      home.update(env);
       puffs.forEach((p, i) => {
         const k = (t * 0.07 + i / puffs.length) % 1;
         p.position.set(chimney.x + k * k * 9 + Math.sin(t * 0.7 + i * 2) * 0.3 * k, chimney.y + k * 7.5, chimney.z);
@@ -185,6 +188,17 @@ function greenery(g, mats, r) {
   g.add(scatter(plants.areca(), mats.leaf, areca, 0.1), scatter(plants.banana(), mats.leaf, banana, 0.08), scatter(plants.coconut(), mats.leaf, coco, 0.08), scatter(plants.tuft(), mats.leaf, tufts, 0.2, false));
 }
 
+/** Someone who goes up and down a stretch of road with an umbrella, or a pot on the head. Returns what they carry. */
+function walker(b, mats, load, [from, to], d, speed, shirt, look) {
+  const thing = new Builder(3);
+  if (load === "umbrella") thing.bar("#2b1d1c", [0, -0.1, 0], [0, 1.0, 0.05], 0.018).add(new THREE.ConeGeometry(0.8, 0.34, 10), "#22222c", [0, 1.08, 0.05]);
+  else thing.ball("#c26a3a", [0.21, 0.19, 0.21], 0, 0, 0, { fine: true }).cyl("#c26a3a", 0.11, 0.12, 0, 0.15, 0, { fine: true }).cyl("#e2c9a0", 0.12, 0.06, 0, -0.2, 0);
+  const tool = thing.build(mats);
+  const place = (k, out) => beside(from + (to - from) * k, d, 0, out);
+  person(b, 0, 0, shirt, { ...look, load, path: stroll(place, Math.abs(to - from), { speed, rest: 3 }), tool });
+  return tool;
+}
+
 /** Clay tiles in courses, so the ridges catch the ink line. */
 function tiles(b, w, h, depth, y, z = 0) {
   b.gable(TILE, w, h, depth, 0, y, z);
@@ -209,7 +223,8 @@ function cottage(b, x, d, s, wall) {
 }
 
 /** Home: a small tiled house with a veranda, and the table where the phones get fixed. */
-function house(b) {
+function house(b, mats) {
+  const g = new THREE.Group();
   b.roadside(HOUSE, -18);
   // yard and plinth
   b.box("#b9654a", 25, 0.1, 13, 0.5, -0.03, 4, { jitter: 0.03 });
@@ -227,8 +242,10 @@ function house(b) {
   for (let i = 0; i < 2; i++) b.box("#9c4a34", 2.4, 0.22, 0.7 + i * 0.6, -1.1, i ? -0.02 : 0.2, 5.1 + i * 0.3);
 
   // Farmer father with his hoe, mother at the door
-  person(b, -8.6, 6.6, "#f7f1df", { r: 0.5, pose: "hold", wear: "lungi", legs: "#d8cdb4", hair: "grey" });
-  b.bar("#7a4a2c", [-8.3, 0, 6.9], [-8.2, 1.9, 7.0], 0.035).box("#6b7178", 0.34, 0.06, 0.3, -8.2, 1.8, 7.12);
+  const hoe = new Builder(2).bar("#7a4a2c", [0, 0.12, 0], [0, -1.12, 0], 0.024).box("#6b7178", 0.2, 0.035, 0.24, 0, -1.14, -0.11).build(mats);
+  g.add(hoe);
+  person(b, -8.9, 7.4, "#f7f1df", { r: 1.1, pose: "dig", wear: "lungi", legs: "#d8cdb4", hair: "grey", towel: true, extra: "#c8323c", tool: hoe, eyes: 0 });
+  b.ball("#6b3a26", [0.9, 0.16, 0.7], -7.95, 0.02, 7.9, { jitter: 0.12 });
   person(b, -1.35, 2.35, "#2c7f62", { y: 0.46, r: 0.15, wear: "saree", legs: "#c8323c", hair: "bun" });
 
   // The table, the boy in yellow behind it, and the people waiting
@@ -236,10 +253,10 @@ function house(b) {
   b.box("#8a5a34", 2.9, 0.1, 1.15, 0, 0.72, 0);
   for (const x of [-1.3, 1.3]) for (const z of [-0.42, 0.42]) b.box(WOOD, 0.1, 0.72, 0.1, x, 0, z);
   b.end();
-  person(b, TABLE.x + 0.15, TABLE.z - 1.05, MY_SHIRT, { y: 0.5, s: 0.86, r: 0.05, pose: "work", wear: "shorts", legs: "#7a4a2c" });
-  person(b, 2.05, 3.2, "#e9a0b4", { y: 0.46, r: 0.95, pose: "hold", wear: "saree", legs: "#5b3f9c", hair: "grey" });
-  person(b, 7.3, 3.7, "#8fbf6a", { y: 0.1, r: -1.0, pose: "hold", wear: "lungi", legs: "#f7f1df" });
-  person(b, 8.1, 4.9, "#d86aa0", { r: -1.35, s: 0.7, pose: "stand", wear: "saree", legs: "#d86aa0", hair: "plaits" });
+  const me = person(b, TABLE.x + 0.15, TABLE.z - 0.98, MY_SHIRT, { y: 0.5, s: 0.86, r: 0.05, pose: "work", top: 0.88, wear: "shorts", legs: "#7a4a2c", close: true, eyes: 2 });
+  person(b, 2.05, 3.2, "#e9a0b4", { y: 0.46, r: 0.95, pose: "look", wear: "saree", legs: "#5b3f9c", hair: "grey" });
+  person(b, 7.3, 3.9, "#8fbf6a", { y: 0, r: -1.0, wear: "lungi", legs: "#f7f1df", eyes: 0.3 });
+  person(b, 8.1, 4.9, "#d86aa0", { r: -1.35, s: 0.7, pose: "clap", wear: "skirt", legs: "#7d2b5a", hair: "plaits" });
 
   // The yard: tulsi, well, brass pots, hens, a bicycle, washing under the eaves
   b.box("#e9dfc8", 1.3, 0.45, 1.3, -4.8, 0, 7.6).box("#c9553a", 0.95, 0.85, 0.95, -4.8, 0.45, 7.6).ball("#3e8d4a", [0.52, 0.56, 0.52], -4.8, 1.6, 7.6);
@@ -255,9 +272,12 @@ function house(b) {
   // a laterite wall along the road, open in the middle
   for (let x = -13; x < 13; x += 1.3) if (x < -3.6 || x > 1.6) for (let j = 0; j < 2; j++) b.box(j ? "#c0603d" : "#a8472d", 1.24, 0.42, 0.55, x + (j ? 0.6 : 0), j * 0.42 - 0.1, 11.4, { jitter: 0.12 });
   // The twins: one looks on while the other hunts for a signal from the top of the wall
-  person(b, -4.3, 11.4, TWIN_SHIRT, { y: 0.75, s: 0.72, r: 0.5, pose: "reach", wear: "shorts", legs: "#33405e" });
-  b.at(-4.3, 0.75, 11.4, 0.5, 0.72).box("#24313f", 0.13, 0.27, 0.06, 0.3, 2.1, 0.12).box("#c8ea52", 0.09, 0.08, 0.065, 0.3, 2.25, 0.124, { glow: true, jitter: 0 }).end();
+  person(b, -4.3, 11.4, TWIN_SHIRT, { y: 0.75, s: 0.74, r: 0.5, pose: "reach", wear: "shorts", legs: "#33405e", load: "phone", close: true, eyes: 0 });
   b.end();
+  return {
+    group: g,
+    update({ b: beat }) { me.do(Math.abs(beat - STOP.home) < 0.42 ? "wave" : "work"); },
+  };
 }
 /** Where the repair table stands, in the house's own measurements. */
 const TABLE = { x: 4.35, z: 3.95 };
@@ -379,7 +399,7 @@ function repairBench(mats) {
       turn += ((step === 2 && fix.t > 0.7 ? 1 : 0) - turn) * (1 - Math.exp(-dt * 4));
       p.open(open);
       p.screen(step === 2 && fix.t > 1.5, t);
-      const near = 1 - smooth(0.22, 0.6, Math.abs(b - 2));
+      const near = 1 - smooth(0.22, 0.6, Math.abs(b - STOP.phones));
       dir.copy(shot.look).sub(shot.cam).normalize();
       at.copy(shot.cam).addScaledVector(dir, 2.3);
       at.y += (tall ? 0.1 : 0.02) + Math.sin(turn * Math.PI) * 0.16 + Math.sin(t * 1.5) * 0.014;
@@ -409,18 +429,30 @@ export function schoolScene(mats) {
   b.cyl("#e9dfc8", 1.5, 0.35, fx, 0, 9, { fine: true }).cyl("#e9dfc8", 1.0, 0.35, fx, 0.35, 9, { fine: true }).bar("#f3f0f2", [fx, 0.6, 9], [fx, 9.4, 9], 0.06);
   [["#ff8f1f", 2], ["#fffaf0", 1], ["#138a3a", 0]].forEach(([c, k]) => { for (let i = 0; i < 6; i++) b.box(c, 0.44, 0.52, 0.04, fx + 0.3 + i * 0.42, 7.5 + k * 0.52 + Math.sin(i * 0.9) * 0.06, 9 + Math.sin(i * 0.9 + 0.8) * 0.12, { jitter: 0.01 }); });
   b.add(new THREE.TorusGeometry(0.17, 0.025, 5, 16), "#1f3f94", [fx + 1.35, 8.32, 9.13]);
-  // the line for assembly, with one yellow shirt in it and his twin beside him. The yard slopes down with the road.
+  // the line for assembly, with a twin already in it. The yard slopes down with the road.
   const step = (x) => Math.max(0, road.y(SCHOOL + x) - road.y(SCHOOL) - 0.04);
   for (let i = 0; i < 14; i++) {
     const girl = i % 3 === 1, x = -12 + (i % 7) * 1.45, z = i < 7 ? 7.4 : 9.1;
     if (i === 11 || i === 12) continue;
-    person(b, x + (r() - 0.5) * 0.2, z, "#f7f7f2", { y: step(x), r: 1.1 + (r() - 0.5) * 0.3, s: 0.78, wear: girl ? "saree" : "shorts", legs: girl ? "#2b4a86" : "#2b4a86", hair: girl ? "plaits" : "short", skin: ["#8a5536", "#9c6442", "#7a4a30"][i % 3] });
+    person(b, x + (r() - 0.5) * 0.2, z, "#f7f7f2", { y: step(x), r: 1.1 + (r() - 0.5) * 0.3, s: 0.78, pose: i === 3 || i === 9 ? "talk" : "stand", wear: girl ? "skirt" : "shorts", legs: "#2b4a86", hair: girl ? "plaits" : "short", bag: i % 4 === 0, extra: ["#2c6e63", "#b4281c", "#385b9c"][i % 3], shoes: "#2b1d1c" });
   }
-  person(b, -6.1, 9.3, MY_SHIRT, { y: step(-6.1), r: 0.75, s: 0.8, pose: "wave", wear: "shorts", legs: "#2b4a86" });
-  b.at(-6.1, step(-6.1), 9.3, 0.75, 0.8).box("#b4281c", 0.42, 0.5, 0.22, 0, 0.95, -0.26).end();
-  person(b, -4.7, 9.4, TWIN_SHIRT, { y: step(-4.7), r: 0.5, s: 0.8, wear: "shorts", legs: "#2b4a86" });
+  person(b, -4.7, 9.4, TWIN_SHIRT, { y: step(-4.7), r: 0.5, s: 0.8, pose: "wave", wear: "shorts", legs: "#2b4a86", bag: true, extra: "#2c6e63", close: true });
+  // his brother comes running in with his bag on, a little late
+  const place = new THREE.Matrix4().copy(b.stack[b.stack.length - 1]), spot = new THREE.Vector3(), LATE = [[13.5, 16.4], [3, 13.6], [-6.1, 9.4]];
+  const lane = new THREE.QuadraticBezierCurve(...LATE.map(([x, z]) => new THREE.Vector2(x, z))), far = lane.getLength(), p0 = new THREE.Vector2(), p1 = new THREE.Vector2();
+  const late = person(b, -6.1, 9.4, MY_SHIRT, {
+    s: 0.8, pose: "wave", speed: "run", wear: "shorts", legs: "#2b4a86", bag: true, extra: "#b4281c", close: true, eyes: 2,
+    path(t, me) {
+      const k = late.k;
+      lane.getPoint(k, p0); lane.getTangent(Math.min(0.999, k), p1);
+      spot.set(p0.x, step(p0.x) * (1 - smooth(9.5, 13, p0.y)), p0.y).applyMatrix4(place);
+      me.dist = k * far; me.going = k > 0 ? 1 - smooth(0.97, 1, k) : 1;
+      const turn = smooth(0.93, 1, k);
+      me.at(spot.x, spot.y, spot.z, road.yaw(SCHOOL) + Math.atan2(p1.x, p1.y) * (1 - turn) + 0.6 * turn);
+    },
+  });
   // teacher
-  person(b, 5.4, 7.4, "#e8d2f0", { r: -1.2, wear: "saree", legs: "#7a2f91", hair: "bun", pose: "hold" });
+  person(b, 5.4, 7.4, "#e8d2f0", { r: -1.2, pose: "talk", wear: "saree", legs: "#7a2f91", hair: "bun" });
   bicycle(b, 13.4, 3.8, 0.1); bicycle(b, 14.6, 4.1, 0.15);
   b.end();
   // the big tree with a seat round it
@@ -440,5 +472,5 @@ export function schoolScene(mats) {
   const m = new THREE.Mesh(s.geo, mats.signMat(s.tex));
   beside(SCHOOL - 3.6, -21 + 4.05, 4.45, m.position); m.rotation.y = road.yaw(SCHOOL - 3.6);
   g.add(m);
-  return { group: g, from: 60, to: 330, update() {} };
+  return { group: g, from: 60, to: 330, update({ b: beat }) { late.k = smooth(-0.62, -0.06, beat - STOP.school); } };
 }

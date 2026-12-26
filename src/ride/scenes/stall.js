@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, person, road, sign } from "../kit";
+import { Builder, MY_SHIRT, beside, fitText, road, sign } from "../kit";
+import { person } from "../people";
 import { signs } from "../../story";
 import { halo } from "./night";
 
@@ -29,7 +30,7 @@ export function stall(mats) {
   for (const x of [-4.7, -3.5]) b.box("#15131c", 0.95, 1.9, 0.75, x, 0.3, -2.75).cyl("#4a4456", 0.33, 0.06, x, 0.85, -2.36, { r: [Math.PI / 2, 0, 0], fine: true }).cyl("#4a4456", 0.2, 0.06, x, 1.6, -2.36, { r: [Math.PI / 2, 0, 0], fine: true });
 
   // the lazy engineer, talking to the camera, with a phone he is about to fix
-  person(b, -0.9, -0.5, MY_SHIRT, { y: 0.3, r: 0.28, pose: "wave", legs: "#33405e" });
+  const me = person(b, -0.9, -0.5, MY_SHIRT, { y: 0.3, r: 0.5, pose: "talk", close: true, seed: 0.05, light: 0.6, eyes: 0 });
 
   // tripod, phone and ring light
   const tx = 2.15, tz = 1.65;
@@ -38,9 +39,9 @@ export function stall(mats) {
   b.end();
   // three people have stopped to watch
   b.roadside(STALL, -7.1, 0.28);
-  person(b, 4.3, 0.4, "#e9a0b4", { r: Math.PI + 0.55, wear: "saree", legs: "#1f6f8a", hair: "bun" });
-  person(b, 5.4, -0.1, "#f7f1df", { r: Math.PI + 0.75, pose: "hold" });
-  person(b, 5.0, 1.1, "#3aa66a", { r: Math.PI + 0.7, s: 0.7, wear: "shorts", hair: "short" });
+  person(b, 4.3, 0.4, "#e9a0b4", { r: Math.PI + 0.55, wear: "saree", legs: "#1f6f8a", hair: "bun", eyes: 0 });
+  person(b, 5.4, -0.1, "#f7f1df", { r: Math.PI + 0.75, pose: "look", eyes: 0 });
+  person(b, 5.0, 1.1, "#3aa66a", { r: Math.PI + 0.7, s: 0.7, pose: "clap", wear: "shorts", eyes: 0 });
   b.end();
   g.add(b.build(mats));
 
@@ -88,7 +89,8 @@ export function stall(mats) {
   return {
     group: g, from: 470, to: 760,
     /** Two beats a second, the way a song would drive it. */
-    update({ t, horn }) {
+    update({ t, horn, b: now }) {
+      me.do(horn > 0.05 || Math.floor((now * 7 + t) / 9) % 3 === 2 ? "wave" : "talk");
       const beat = Math.pow(1 - ((t * 2.05) % 1), 2.4) + horn;
       bars.forEach((x, i) => {
         const v = 0.25 + Math.abs(Math.sin(t * (2.3 + (i % 5) * 0.7) + i * 1.7)) * 0.75 + beat * 0.45 * (1 - Math.abs(i - 6) / 9);

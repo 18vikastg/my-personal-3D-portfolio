@@ -151,8 +151,6 @@ export class Builder {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
-const TORSO = new THREE.CylinderGeometry(0.17, 0.215, 0.62, 9);
-const SKIRT = new THREE.CylinderGeometry(0.2, 0.34, 0.8, 9);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
 const CYL5 = new THREE.CylinderGeometry(1, 1, 1, 5);
 const CYL8 = new THREE.CylinderGeometry(1, 1, 1, 9);
@@ -201,54 +199,3 @@ export function fitText(ctx, text, maxW, size, { weight = 800, stretch = "expand
 
 /** The yellow shirt. Whoever wears it is the person this site is about. */
 export const MY_SHIRT = "#ffc21f";
-
-// Where the elbows and hands go. Right arm first, then left; mirrored when only one is given.
-const POSES = {
-  stand: [[0.3, 1.12, 0.02], [0.29, 0.86, 0.08]],
-  hold: [[0.31, 1.12, 0.06], [0.12, 1.2, 0.34]],
-  carry: [[0.36, 1.45, 0.05], [0.16, 1.86, 0.02]],
-  reach: [[0.33, 1.72, 0.04], [0.3, 2.08, 0.1], [-0.3, 1.12, 0.02], [-0.29, 0.86, 0.08]],
-  wave: [[0.42, 1.5, 0.04], [0.5, 1.84, 0.1], [-0.3, 1.12, 0.02], [-0.29, 0.86, 0.08]],
-  work: [[0.3, 1.1, 0.16], [0.14, 0.98, 0.42]],
-};
-/**
- * A person about 1.8 tall, facing +z.
- *   pose  stand, hold, carry, reach, wave, work, sit or bend
- *   wear  "trousers", "shorts", "lungi" or "saree"
- *   s     1 for a grown-up, about 0.72 for a child
- */
-export function person(b, x, z, shirt, { r = 0, s = 1, y = 0, pose = "stand", wear = "trousers", legs = "#33405e", skin = "#8a5536", hair = "short" } = {}) {
-  const sit = pose === "sit", bend = pose === "bend";
-  b.at(x, y - (sit ? 0.42 * s : 0), z, r, s);
-  const long = wear === "saree" || wear === "lungi";
-  if (long && !sit) b.add(SKIRT, legs, [0, 0.42, 0], [0, 0, 0], [1, 1, 0.78]);
-  for (const k of [-1, 1]) {
-    const hip = [k * 0.1, 0.84, 0];
-    if (sit) {
-      b.bar(legs, hip, [k * 0.13, 0.84, 0.42], 0.1).bar(wear === "shorts" ? skin : legs, [k * 0.13, 0.84, 0.42], [k * 0.13, 0.46, 0.44], 0.075);
-      b.box("#2b1d1c", 0.13, 0.08, 0.26, k * 0.13, 0.4, 0.5);
-    } else {
-      const knee = [k * 0.115, 0.46, bend ? 0.05 : 0.01];
-      if (!long) b.bar(legs, hip, knee, 0.098);
-      b.bar(wear === "trousers" ? legs : skin, knee, [k * 0.12, 0.07, 0], 0.07).box(wear === "trousers" ? "#2b1d1c" : skin, 0.12, 0.08, 0.25, k * 0.12, 0, 0.05);
-    }
-  }
-  // Bending turns everything above the hips
-  if (bend) b.pitch(0, 0.86, 0, 1.15);
-  b.add(TORSO, shirt, [0, 1.13, 0], [0, 0, 0], [1, 1, 0.72]);
-  if (wear === "saree") b.add(TORSO, legs, [0.02, 1.13, 0.012], [0, 0, 0.32], [0.62, 1.08, 0.76]);
-  const p = POSES[sit ? "work" : bend ? "work" : pose] || POSES.stand;
-  for (const k of [1, -1]) {
-    const one = k === 1 || p.length < 4 ? [p[0], p[1]] : [p[2], p[3]], m = k === -1 && p.length < 4 ? -1 : 1;
-    const elbow = [one[0][0] * m, one[0][1], one[0][2]], hand = [one[1][0] * m, one[1][1], one[1][2]];
-    b.bar(shirt, [k * 0.19, 1.37, 0], elbow, 0.068).bar(skin, elbow, hand, 0.05).ball(skin, 0.068, ...hand);
-  }
-  b.cyl(skin, 0.07, 0.16, 0, 1.42, 0).ball(skin, [0.165, 0.19, 0.17], 0, 1.7, 0.01, { fine: true, jitter: 0.01 });
-  b.ball("#17100f", [0.182, 0.15, 0.18], 0, 1.77, -0.03, { fine: true, jitter: 0.02 });
-  if (hair !== "short") b.ball("#17100f", 0.1, 0, 1.72, -0.2);
-  if (hair === "plaits") for (const k of [-1, 1]) b.bar("#17100f", [k * 0.13, 1.66, -0.08], [k * 0.17, 1.32, -0.06], 0.035).ball("#e8413a", 0.05, k * 0.17, 1.32, -0.06);
-  if (hair === "grey") b.ball("#d9d3c8", [0.186, 0.15, 0.184], 0, 1.775, -0.032, { fine: true, jitter: 0.02 }).ball("#d9d3c8", 0.1, 0, 1.72, -0.2);
-  for (const k of [-1, 1]) b.ball("#17100f", 0.021, k * 0.062, 1.71, 0.172);
-  if (bend) b.end();
-  b.end();
-}

@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, clamp, fitText, person, road, sign, smooth } from "./kit";
+import { Builder, MY_SHIRT, clamp, fitText, road, sign, smooth } from "./kit";
+import { person } from "./people";
 import { mood } from "./look";
 import { me } from "../story";
 
@@ -208,11 +209,7 @@ export function makeBus(mats, seed = 7) {
   g.add(blob);
 
   // At the last stop he rides on the roof, the way you do when you want to see where you are going
-  const rb = new Builder(9);
-  person(rb, 0, 0, MY_SHIRT, { r: Math.PI / 2, pose: "sit", legs: "#33405e" });
-  const rider = rb.build(mats);
-  rider.position.set(0.9, 3.86, 0.1);
-  g.add(rider);
+  const rider = person(new Builder(), 0.9, 0.1, MY_SHIRT, { on: g, y: 3.42, r: Math.PI / 2, pose: "sit", seat: 0.42, close: true, eyes: 0 });
 
   const day = new THREE.Color("#1c4a50"), lamp = new THREE.Color("#ffc766");
   let last = null, roll = 0, sway = 0;

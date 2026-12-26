@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, person, road, sign } from "../kit";
+import { Builder, MY_SHIRT, beside, fitText, road, sign } from "../kit";
+import { person, stroll } from "../people";
 import { signs } from "../../story";
 
 /** The plant: a medicine line on the night shift, with one batch waiting to be signed. */
@@ -32,12 +33,15 @@ export function plant(mats) {
   // stations the batch passes through
   const station = (x, z, c, w = 3) => { b.box(c, w, 0.5, 2.6, x, 3.7, z).box("#e9f2f4", w, 0.9, 2.3, x, 4.2, z); for (const s of [-1, 1]) for (const q of [-1, 1]) b.box("#8fa3b5", 0.2, 3.4, 0.2, x + (s * w) / 2.2, 0.4, z + q * 1.1); };
   station(-21, 4, "#2f77a8"); station(-14, 4, "#3f9f8a"); station(-1.5, 4, "#e8a13a", 4); station(-1.5, 0.4, "#d86aa0", 4); station(25, 4, "#2f77a8");
-  // people on shift
-  for (const [x, z, a] of [[-24.5, 6.6, 3], [-17, 6.8, 3.4], [3, 7, 2.8], [21, 6.7, 3.3], [-6, -2.6, 0]]) person(b, x, z, "#f7fbff", { y: 0.4, legs: "#f0f5fa", r: a, pose: "hold" });
+  // people on shift, in white coats and hair covers
+  const crew = { wear: "coat", legs: "#dfe9ee", dye: "#bfe0ee", shoes: "#f7fbff", y: 0.4, light: 0.62, eyes: 0.2 };
+  for (const [x, z, a, pose, top] of [[-24.5, 5.75, Math.PI, "work", 1.3], [-17, 5.75, Math.PI, "type", 1.3], [3.4, 5.75, Math.PI, "work", 1.3], [21, 5.75, Math.PI, "work", 1.3], [-6, -1.1, 0, "work", 1.3], [-12.4, -4.2, 0.4, "look"]]) person(b, x, z, "#f7fbff", { ...crew, r: a, pose, top });
+  const stand = new THREE.Matrix4().copy(b.stack[b.stack.length - 1]);
+  person(b, 0, 0, "#f7fbff", { ...crew, load: "phone", path: stroll((k, out) => out.set(-27 + k * 32, 0.4, 7.4).applyMatrix4(stand), 32, { speed: 0.9, rest: 5 }) });
   // the desk by the gate, and the one who wrote the software
   b.box("#31486b", 2.1, 0.12, 0.95, 12.9, 1.15, 6.9).box("#24385a", 0.12, 0.8, 0.8, 12.0, 0.4, 6.9).box("#24385a", 0.12, 0.8, 0.8, 13.8, 0.4, 6.9);
   b.at(12.9, 1.27, 6.9, 0.25).box("#22304a", 0.95, 0.04, 0.6, 0, 0, 0).box("#22304a", 0.95, 0.64, 0.05, 0, 0.02, 0.32, { r: [0.25, 0, 0] }).box("#8ff0dc", 0.86, 0.54, 0.03, 0, 0.08, 0.28, { glow: true, r: [0.25, 0, 0], jitter: 0 }).end();
-  person(b, 12.8, 5.95, MY_SHIRT, { y: 0.4, r: 0.12, pose: "work", legs: "#2d3f66" });
+  const me = person(b, 12.8, 6.05, MY_SHIRT, { y: 0.4, r: 0.12, pose: "type", top: 0.83, legs: "#2d3f66", close: true, light: 0.62, eyes: 2 });
   b.end();
   b.roadside(X, -10.2);
   for (let i = 0; i < 16; i++) b.box("#2f6b48", 2.6, 1, 0.9, -30 + i * 4, 0, 0, { jitter: 0.12 });
@@ -87,6 +91,7 @@ export function plant(mats) {
   return {
     group: g, from: 590, to: 830,
     update({ dt, signed }) {
+      me.do(signed ? "cheer" : "type");
       open += ((signed ? 1 : 0) - open) * Math.min(1, dt * 4);
       flow += dt;
       arm.rotation.z = -open * 1.25;

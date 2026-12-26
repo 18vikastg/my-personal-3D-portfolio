@@ -1,7 +1,9 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, person, rng, road, sign } from "../kit";
+import { Builder, MY_SHIRT, beside, fitText, rng, road, sign } from "../kit";
 import { plants, scatter, wood } from "../land";
 import { U } from "../look";
+import { person } from "../people";
+import { STOP } from "../route";
 import { signs } from "../../story";
 
 /** A hoarding over the road, painted for the paper. */
@@ -21,10 +23,10 @@ export function hoarding(mats) {
   b.box("#8a6a50", 25, 0.14, 1.2, 0, 10.4, 0.7);
   b.end();
   // on the ledge, in the light of his own hoarding
-  const me = new Builder(102);
-  me.roadside(X, Z).at(9.4, 10.55, 1.5);
-  person(me, 0, 0, MY_SHIRT, { r: -0.5, pose: "wave" });
-  g.add(b.build(mats), me.end().end().build(mats, mats.hall));
+  b.roadside(X, Z);
+  const me = person(b, 9.4, 0.95, MY_SHIRT, { y: 10.54, r: -0.25, pose: "wave", close: true, light: 0.9, eyes: 2 });
+  b.end();
+  g.add(b.build(mats));
 
   const poster = sign(24, 10, (c, w, h) => {
     c.fillStyle = "#ffc42b"; c.fillRect(0, 0, w, h);
@@ -50,7 +52,7 @@ export function hoarding(mats) {
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(60, 40), halo("#ffb84a", 0.35));
   beside(X, Z - 1.5, 16, glow.position); glow.rotation.y = road.yaw(X);
   g.add(glow);
-  return { group: g, from: 690, to: 890, update() {} };
+  return { group: g, from: 690, to: 890, update({ t }) { me.do(t % 9 < 4.5 ? "wave" : "cheer"); } };
 }
 
 export function halo(color, a) {
@@ -82,10 +84,10 @@ export function cinema(mats) {
   for (let i = 0; i < 34; i++) b.ball(i % 2 ? "#ff9a5a" : "#fff3c8", 0.13, -8.4 + i * 0.51, 5.4, 5.75, { glow: true });
   // ticket window and queue
   b.box("#2c0a10", 2.6, 3, 0.4, -6.6, 0, 1.6).box("#ffd27a", 1.6, 1.1, 0.1, -6.6, 1.5, 1.82, { glow: true, jitter: 0 });
-  [["#e9a0b4", "saree"], ["#f2b0a0"], ["#f7f1df"], ["#5a7fc4"]].forEach(([c, wear], i) => person(b, -6.4 - i * 0.2, 2.8 + i * 0.95, c, { y: 0.1, r: Math.PI + (i === 1 ? 0.5 : 0), wear, legs: wear ? "#7d2b5a" : "#2b2a44", hair: wear ? "bun" : "short" }));
+  [["#e9a0b4", "saree"], ["#f2b0a0"], ["#f7f1df"], ["#5a7fc4"]].forEach(([c, wear], i) => person(b, -6.4 - i * 0.2, 2.8 + i * 0.95, c, { y: 0.1, r: Math.PI + (i === 1 ? 0.5 : 0), pose: ["talk", "stand", "look", "stand"][i], light: 0.45, wear, legs: wear ? "#7d2b5a" : "#2b2a44", hair: wear ? "bun" : "short" }));
   // holding the door open for you
-  person(b, 3.1, 3.4, MY_SHIRT, { y: 0.1, r: 0.35, pose: "wave" });
-  person(b, 5.8, 4.6, "#3aa66a", { y: 0.1, r: 0.6 }); person(b, 6.7, 4.8, "#f7f1df", { y: 0.1, r: -0.8, pose: "hold" });
+  person(b, 3.1, 3.4, MY_SHIRT, { y: 0.1, r: -0.1, pose: "wave", close: true, light: 0.6, eyes: 2 });
+  person(b, 5.8, 4.6, "#3aa66a", { y: 0.1, r: 1.3, pose: "talk", light: 0.45 }); person(b, 6.8, 4.8, "#f7f1df", { y: 0.1, r: -1.5, pose: "talk", light: 0.45 });
   // doors folded back
   for (const s of [-1, 1]) b.box("#5b1a16", 0.16, 4.4, 1.9, s * 3.9, 0, 2.2);
 
@@ -182,7 +184,7 @@ export function cinema(mats) {
   );
   beside(CINEMA, -14, 11.5, beam.position); beam.rotation.y = road.yaw(CINEMA); beam.rotation.x = -0.1;
   g.add(screen, spill, beam);
-  return { group: g, from: 790, to: 925, update({ b: beat }) { beam.visible = spill.visible = beat > 10.2 && beat < 11.8; roll(beat > 9.6 && beat < 11.9); } };
+  return { group: g, from: 790, to: 925, update({ b: beat }) { beam.visible = spill.visible = beat > STOP.films + 0.2 && beat < STOP.film + 0.8; roll(beat > STOP.films - 0.4 && beat < STOP.film + 0.9); } };
 }
 
 /** Morning again, an open road, and a sign with nothing on it yet. */

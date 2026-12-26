@@ -6,6 +6,8 @@ import { buildLand, makeRain } from "./land";
 import { makeBus } from "./bus";
 import { clamp, smooth } from "./kit";
 import { newShot, shotAt } from "./camera";
+import { ROUTE, STOP } from "./route";
+import { Cast, hire } from "./people";
 import { heroPhone, sink } from "./scenes/phone";
 import { schoolScene, villageScene } from "./scenes/village";
 import { highway } from "./scenes/highway";
@@ -66,14 +68,16 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
 
   const land = buildLand(mats);
   await idle();
-  const bus = makeBus(mats);
+  const bus = makeBus(mats), riders = hire();
   const rain = makeRain(tier.rain);
-  scene.add(land, bus.group, rain.mesh);
+  const cast = new Cast(mats, tier.shadow > 0);
+  scene.add(land, bus.group, rain.mesh, cast.group);
   const sets = [];
   for (const make of [villageScene, schoolScene, highway, street, stall, plant, hoarding, cinema, morning]) {
     await idle();
     if (state.dead) return null;
     const s = make(mats);
+    s.people = hire();
     sets.push(s);
     scene.add(s.group);
   }
@@ -114,7 +118,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   // Tapping a signboard opens that shop
   const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
   const pick = (x, y) => {
-    if (beat < 4.5 || beat > 6.4) return null;
+    if (Math.abs(beat - STOP.work) > 0.6) return null;
     pt.set((x / w) * 2 - 1, -(y / h) * 2 + 1);
     ray.setFromCamera(pt, camera);
     return ray.intersectObjects(shops.boards)[0]?.object.userData.shop || null;
@@ -122,7 +126,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   let hover = null;
 
   let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false;
-  const right = new THREE.Vector3(), dir = new THREE.Vector3();
+  const right = new THREE.Vector3(), dir = new THREE.Vector3(), aboard = new THREE.Vector3(), people = [];
 
   /** Puts a camera where the shot wants it, with a little life from the pointer. */
   function pose(cam, tall) {
@@ -172,13 +176,18 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     state.speed = speed;
     state.rain = mood.rain;
     state.now = beat;
-    const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall };
+    const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
+    aboard.y += 2;
+    people.length = 0;
     for (const s of sets) {
       s.group.visible = shot.s > s.from && shot.s < s.to;
-      if (s.group.visible) s.update(env);
+      if (!s.group.visible) continue;
+      s.update(env);
+      people.push(...s.people);
     }
+    if (!shot.inside) people.push(...riders);
     bus.group.visible = !shot.inside;
-    bus.rider.visible = beat > 11.4;
+    bus.rider.shown = beat > STOP.film + 0.4;
     if (state.company !== last.shown) {
       last.shown = state.company;
       last.setName(state.company || "");
@@ -189,7 +198,10 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     mouse.sy += (mouse.y - mouse.sy) * 0.05;
     const lcdAspect = LCD.cols / LCD.rows;
     const lean = (state.lean ?? 1) * shot.ease;
-    let fov = pose(camera, tall);
+    const fov = pose(camera, tall);
+    camera.updateMatrixWorld();
+    bus.group.updateMatrixWorld();
+    cast.update(people, env, camera, fov, aspect);
 
     dome.material.uniforms.uDir.value.copy(shot.a === "dawn" && shot.b === "dawn" ? SUNRISE : shot.a === "dusk" || shot.b === "dusk" ? SUNSET : NOON);
     dome.material.uniforms.uDisc.value = mood.disc;
@@ -227,7 +239,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     // slide the picture away from the words: aside on wide screens, up on phones (down at the start, where the words are on top)
     if (tall) camera.setViewOffset(w, h, 0, h * (state.reel ? (holding ? -0.13 * shot.ease : 0) : (holding ? -sink(aspect) : 0.235) * lean), w, h);
     // the reel's words are small and low on the left: Home has room for them as it is
-    else if (state.reel) camera.setViewOffset(w, h, -w * (holding ? 0.1 * shot.ease : beat < 2 ? 0 : Math.max(0, shot.side) * 0.16), 0, w, h);
+    else if (state.reel) camera.setViewOffset(w, h, -w * (holding ? 0.1 * shot.ease : beat < STOP.phones ? 0 : Math.max(0, shot.side) * 0.16), 0, w, h);
     else camera.setViewOffset(w, h, -w * shot.side * 0.2 * lean, 0, w, h);
     camera.updateProjectionMatrix();
     dir.copy(shot.look).sub(shot.cam);
@@ -242,7 +254,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     } else if (print) {
       print.u.uFade.value = shot.fade;
       // whatever is held up close is sharp, and the world behind it goes soft
-      print.u.uSoft.value = holding ? 1 - smooth(0.6, 0.95, shot.dive) : 0.42 * (1 - smooth(0.2, 0.5, Math.abs(beat - 2)));
+      print.u.uSoft.value = holding ? 1 - smooth(0.6, 0.95, shot.dive) : 0.42 * (1 - smooth(0.2, 0.5, Math.abs(beat - STOP.phones)));
       print.u.uFocus.value = holding ? camera.position.distanceTo(hero.rig.position) : 2.3;
       print.render(scene, camera);
     } else {
@@ -288,6 +300,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     ro.disconnect();
     print?.dispose();
     dots.dispose();
+    cast.dispose();
     village.dispose();
     scene.traverse((o) => { o.geometry?.dispose?.(); });
     renderer.dispose();
@@ -295,7 +308,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
 
   // Draw every stop once so that no shader has to be built mid-ride
   const real = beat;
-  for (const b of state.hold ? [] : [0.5, 1, 2, 3, 4, 5, 8, 9, 11, 12]) {
+  for (const b of state.hold ? [] : [0.5, ...ROUTE.keys()]) {
     state.beat = b; state.snap = true;
     frame(0);
     await idle();

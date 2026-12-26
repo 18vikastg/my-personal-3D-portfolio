@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Builder, beside, fitText, rng, road, sign } from "../kit";
 import { ground, plants, scatter, wood } from "../land";
+import { STOP } from "../route";
 import { signs } from "../../story";
 
 /** The highway across the plains: wind turbines, boulders, a painted lorry. */
@@ -72,7 +73,7 @@ export function highway(mats) {
     group: g, from: 180, to: 520,
     update({ t, b: beat }) {
       rotors.forEach((m, i) => { m.rotation.z = -t * (0.7 + i * 0.05) - i; });
-      const x = 412 - (beat - 3) * 92;
+      const x = 412 - (beat - STOP.college + 1) * 92;
       truck.position.set(x, road.y(x), road.z(x) - road.lane(x));
       truck.rotation.y = road.yaw(x) + Math.PI;
     },
