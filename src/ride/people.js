@@ -11,7 +11,7 @@ import { clamp, mix, smooth } from "./kit";
 
 const SKINS = ["#8a5536", "#9c6442", "#7a4a30", "#a8714c"], HAIR = "#17100f", GREY = "#cfc8bc";
 const SARI = 0.84;
-/** What each kind of clothes means for the body: how long a skirt is, and what is bare. */
+/** What each kind of clothes means for the body: how long a skirt is, and what is bare. Under a `long` one the knees have its colour, for when they come through. */
 const DRESS = {
   trousers: {},
   shorts: { bare: true, shoes: "#4a2c1e" },
@@ -19,7 +19,7 @@ const DRESS = {
   saree: { skirt: SARI, pallu: true, bare: true, shoes: "#6b3a26" },
   skirt: { skirt: 0.43, bare: true, tucked: true },
   kurta: { skirt: 0.46, top: true, towel: true },
-  gown: { skirt: 0.7, top: true, sleeves: true },
+  gown: { skirt: 0.7, top: true, sleeves: true, long: true },
   coat: { skirt: 0.36, top: true, sleeves: true },
 };
 
@@ -37,7 +37,7 @@ class Person {
     const legs = o.legs || "#33405e", skin = o.skin || SKINS[n % 4], hair = o.hair === "grey" ? GREY : o.dye || HAIR;
     const seated = !this.build.skirt && dress.skirt;
     this.paint = new Float32Array((ROW.width - ROW.paint) * 4);
-    [skin, shirt, legs, dress.bare && !(seated && dress.skirt > 0.6) ? skin : legs, hair, o.shoes || dress.shoes || "#2b1d1c", dress.top ? shirt : legs, o.extra || "#c8323c", o.sleeves || dress.sleeves ? shirt : skin, dress.pallu || dress.tucked ? legs : shirt].forEach((c, i) => {
+    [skin, shirt, dress.long ? shirt : legs, dress.bare && !(seated && dress.skirt > 0.6) ? skin : legs, hair, o.shoes || dress.shoes || "#2b1d1c", dress.top ? shirt : legs, o.extra || "#c8323c", o.sleeves || dress.sleeves ? shirt : skin, dress.pallu || dress.tucked ? legs : shirt].forEach((c, i) => {
       paint.set(c);
       this.paint.set([paint.r, paint.g, paint.b, 0], i * 4);
     });

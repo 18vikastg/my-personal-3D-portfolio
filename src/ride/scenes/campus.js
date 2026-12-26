@@ -80,11 +80,11 @@ export function campus(mats) {
     inner.add(m);
     return s;
   };
-  /** A screen whose picture moves on, a few times a second. */
+  /** A screen whose picture moves on, a few times a second. A still shows all three well on their way. */
   const screen = (w, h, x, y, z, hz, draw, px = 512) => {
     const s = hang(w, h, x, y, z, (c, cw, ch) => draw(c, cw, ch, 0), px, true);
     let last = 0;
-    live.push((t, e) => { const n = Math.floor(t * hz); if (n !== last && Math.abs(e - Math.floor((y - FL[0]) / H)) < 0.9) { last = n; s.paint((c, cw, ch) => draw(c, cw, ch, n)); } });
+    live.push((t, e, still) => { const n = still ? 238 : Math.floor(t * hz); if (n !== last && Math.abs(e - Math.floor((y - FL[0]) / H)) < 0.9) { last = n; s.paint((c, cw, ch) => draw(c, cw, ch, n)); } });
     b.box("#23222b", w + 0.18, h + 0.18, 0.1, x, y - h / 2 - 0.09, z - 0.07);
   };
 
@@ -126,7 +126,7 @@ export function campus(mats) {
       me(e);
       roof(env.t, e);
       fans.children.forEach((m, i) => { m.rotation.y = env.t * (5 + i * 0.4); });
-      for (const paint of live) paint(env.t, e);
+      for (const paint of live) paint(env.t, e, env.still);
     },
   };
 }
