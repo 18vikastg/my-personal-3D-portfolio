@@ -39,15 +39,15 @@ const WAYS = [
   [PLACES[0].at, [3.2, FL[0], -1.4], [6.8, FL[0], -1.7], ...stairs(0), [6.7, FL[1], -4.5], [3.2, FL[1], -4.6], PLACES[1].at],
   [PLACES[1].at, [2.6, FL[1], -4.3], [6.6, FL[1], -3.4], ...stairs(1), [6.4, FL[2], -3.6], [2.6, FL[2], -2.6], PLACES[2].at],
   [PLACES[2].at, [1.6, FL[2], -3.4], [6.4, FL[2], -2.3], ...stairs(2), [6.6, FL[3], -6.4], [3.4, FL[3], -6.9], PLACES[3].at],
-  [PLACES[3].at, [2.4, FL[3], -6.2], [2.7, FL[3], -3.2], [6.4, FL[3], -2.4], ...stairs(3)],
+  [PLACES[3].at, [2.4, FL[3], -6.2], [2.7, FL[3], -3.2], [6.4, FL[3], -2.4], ...stairs(3), [7.6, FL[4], -3.7]],
 ].map((points) => {
   const p = points.map((q) => new THREE.Vector3(...q)), at = [0];
   for (let i = 1; i < p.length; i++) at.push(at[i - 1] + p[i].distanceTo(p[i - 1]));
   return { p, at, long: at[at.length - 1] };
 });
 const along = (way, d, out) => { let i = 1; while (i < way.p.length - 1 && d > way.at[i]) i++; return out.lerpVectors(way.p[i - 1], way.p[i], clamp((d - way.at[i - 1]) / (way.at[i] - way.at[i - 1]))); };
-/** The gown is for the roof: out of the door at the top of the stairs, and into the middle of it all. */
-const GOWNED = [3.69, 3.97], DOOR = new THREE.QuadraticBezierCurve3(new THREE.Vector3(8.5, FL[4], -2.75), new THREE.Vector3(6, FL[4], -1.6), new THREE.Vector3(2.3, FL[4], -2.2));
+/** The gown is for the roof. He puts it on beside the door at the top of the stairs, steps out, and goes into the middle of it all. */
+const GOWNED = [3.69, 3.97], DOOR = new THREE.CatmullRomCurve3([[7.6, -3.7], [8.25, -3.5], [8.5, -2.75], [7.7, -1.85], [5.2, -1.6], [2.3, -2.2]].map(([x, z]) => new THREE.Vector3(x, FL[4], z)));
 
 /** How far along he is: which way, and how much of it. `e` counts from the first year's stop. */
 function progress(e) {
@@ -57,7 +57,7 @@ function progress(e) {
 }
 /** Where he is, in metres from the middle of the college's front. The camera follows this. */
 export function leadAt(e, out) {
-  if (e > GOWNED[0]) return DOOR.getPoint(smooth(...GOWNED, e), out);
+  if (e > GOWNED[0]) return DOOR.getPointAt(smooth(...GOWNED, e), out);
   const [i, k] = progress(e);
   return along(WAYS[i], k * WAYS[i].long, out);
 }
@@ -350,8 +350,10 @@ function rooftop(b, mats, inner, hang) {
   const y = FL[4], place = b.stack[b.stack.length - 1].clone(), yaw = road.yaw(CAMPUS.x);
   b.box("#d08461", RIGHT - LEFT, 0.03, 9, 0, y - 0.02, -4.5, { jitter: 0.03 }).box(ROSE, RIGHT - LEFT + 1, 1, 0.3, 0, y, BACK).box(ROSE, 0.3, 1, 9, LEFT, y, -4.5).box(ROSE, 0.3, 1, 9, RIGHT, y, -4.5);
   for (const [w, d, x, z] of [[RIGHT - LEFT + 1.2, 0.42, 0, BACK], [0.42, 9, LEFT, -4.5], [0.42, 9, RIGHT, -4.5]]) b.box("#ffe9d2", w, 0.1, d, x, y + 1, z, { jitter: 0 });
-  // the room at the top of the stairs
-  b.box(ROSE, 5.4, 2.8, 4, 10, y, -4.7).box("#ffe9d2", 5.8, 0.24, 4.6, 10, y + 2.8, -4.6).box("#2a1c22", 1.15, 2.15, 0.08, 8.5, y, -2.68).box(WALL, 1.4, 0.12, 0.2, 8.5, y + 2.15, -2.65);
+  // the room at the top of the stairs, with a door, and a corner behind the wall where nobody sees him change
+  for (const [w, d, x, z] of [[5.4, 2.55, 10, -5.425], [0.08, 1.45, 7.34, -3.425], [0.625, 0.3, 7.6125, -2.85], [3.625, 1.45, 10.8875, -3.425]]) b.box(ROSE, w, 2.8, d, x, y, z, { jitter: 0 });
+  b.box(ROSE, 1.15, 0.65, 0.3, 8.5, y + 2.15, -2.85, { jitter: 0 }).box("#ffe9d2", 5.8, 0.24, 4.6, 10, y + 2.8, -4.6).box(WALL, 1.4, 0.12, 0.2, 8.5, y + 2.15, -2.65);
+  for (const [w, h, d, x, up, z] of [[1.7, 2.8, 0.04, 8.23, 0, -4.13], [0.04, 2.8, 1.15, 9.06, 0, -3.575], [0.04, 2.8, 1.15, 7.4, 0, -3.575], [1.7, 0.03, 1.15, 8.23, 0, -3.575], [1.7, 0.04, 1.15, 8.23, 2.5, -3.575]]) b.box("#2a1c22", w, h, d, x, y + up, z, { jitter: 0 });
   hang(3.2, 1.45, 10.95, y + 1.6, -2.62, (c, w, h) => {
     const G = c.createLinearGradient(0, 0, w, 0); G.addColorStop(0, "#ffc21f"); G.addColorStop(1, "#ff7f50"); c.fillStyle = G; c.fillRect(0, 0, w, h);
     c.fillStyle = "#43174f"; c.textAlign = "center"; c.textBaseline = "middle"; fitText(c, signs.college.fest, w * 0.88, h * 0.5); c.fillText(signs.college.fest, w / 2, h * 0.54);
@@ -392,10 +394,10 @@ function rooftop(b, mats, inner, hang) {
   const him = person(b, 0, 0, MY_SHIRT, {
     y, pose: "cheer", speed: "run", wear: "gown", sleeves: true, cap: true, towel: true, extra: "#b4281c", legs: "#33405e", close: true, eyes: 2,
     path(t, who) {
-      DOOR.getPoint(him.k, p0); DOOR.getTangent(Math.min(0.999, him.k), p1);
+      DOOR.getPointAt(him.k, p0); DOOR.getTangentAt(him.k, p1);
       p0.applyMatrix4(place);
       const turn = smooth(0.9, 1, him.k);
-      who.dist = him.k * far; who.going = him.k > 0 && him.k < 1 ? 1 - turn : 0;
+      who.dist = him.k * far; who.going = smooth(0.12, 0.34, him.k) * (1 - turn); // small steps until the gown is through the door
       who.at(p0.x, p0.y, p0.z, yaw + Math.atan2(p1.x, p1.z) * (1 - turn) + 0.1 * turn);
     },
   });
@@ -515,8 +517,8 @@ function runner(b, base, yaw) {
   });
   return (now) => {
     e = now;
-    const [i, k] = progress(e), { move, how } = PLACES[clamp(Math.round(e), 0, 3)];
-    him.shown = i < 4 || k < 1; // on the roof the gown takes over
+    const [i, k] = progress(e), at = WAYS[i].at, { move, how } = PLACES[clamp(Math.round(e), 0, 3)];
+    him.shown = i < 4 || k * at[at.length - 1] < at[at.length - 2] - 0.2; // from the top of the last stairs the gown takes over
     him.do(move, how);
     him.wears("bag", e < -0.02);
     him.wears("idcard", e > 1.5);
