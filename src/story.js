@@ -233,6 +233,7 @@ export const shops = [
     built: "It syncs every account over IMAP, sorts each mail with an LLM, suggests replies, and pings Slack or a webhook when something needs an answer.",
     detail: "I built it solo. The sync reconnects by itself, SQLite full-text search covers all the mail, and each customer’s data and credentials are kept apart and encrypted.",
     stack: ["Node.js", "Express", "Python", "SQLite FTS", "OpenAI API", "JWT", "Docker"],
+    video: ["/film/onebox.mp4", "/film/onebox.webp"],
     links: [["Code", "https://github.com/18vikastg/onebox"]],
   },
   {
@@ -242,7 +243,7 @@ export const shops = [
     built: "One portal with four roles. Students see what they qualify for by CGPA and follow each application. Recruiters post jobs and review people. Faculty and admins see everything.",
     detail: "All four dashboards share one REST API with role-based access. Python NLP reads the résumés, and an AI guide suggests a path for each role. I led development on the team.",
     stack: ["React", "Node.js", "Express", "MongoDB", "Python"],
-    image: "/work/preplink.webp",
+    video: ["/film/preplink.mp4", "/film/preplink.webp"],
     links: [["Open PrepLink", "https://jss-placement-portal-demo.vercel.app/"], ["Code", "https://github.com/18vikastg/jss-placement-portal-demo"]],
   },
   {
@@ -252,6 +253,7 @@ export const shops = [
     built: "An open-source queue that puts urgency ahead of arrival, with appointments and live updates for patients and staff.",
     detail: "Redis holds the queue and Socket.IO tells everyone the moment it moves. A team project, where I led development. The paper about it is done and about to be published.",
     stack: ["React Native", "Node.js", "PostgreSQL", "Redis", "Socket.IO"],
+    video: ["/film/health-queue.mp4", "/film/health-queue.webp"],
     links: [["Code", "https://github.com/HEALTHBOTS/hospital-queue-management-system"]],
   },
   {
@@ -261,7 +263,7 @@ export const shops = [
     built: "It writes questions for your role and experience, marks your answers and gives you a feedback report.",
     detail: "The Gemini API writes the questions and marks the answers in a fixed structure. Sessions stay in PostgreSQL, so you can look back at them.",
     stack: ["Next.js", "Gemini API", "PostgreSQL"],
-    image: "/work/mock-interview.webp",
+    video: ["/film/mock-interview.mp4", "/film/mock-interview.webp"],
     links: [["Open Mock Interview", "https://ai-mock-interview-qx7g.vercel.app/"], ["Code", "https://github.com/18vikastg/AI-Mock-Interview"]],
   },
   {
@@ -271,6 +273,7 @@ export const shops = [
     built: "A design editor with its own fine-tuned GPT-2 model that turns text into a layout. No paid API anywhere.",
     detail: "FastAPI serves the PyTorch model, and the editor is built on Fabric.js.",
     stack: ["React", "FastAPI", "PyTorch", "Fabric.js"],
+    video: ["/film/adgenesis.mp4", "/film/adgenesis.webp"],
     links: [["Open AdGenesis", "https://adgenesis.vercel.app"], ["Code", "https://github.com/18vikastg/adgenesis"]],
   },
   {
@@ -280,6 +283,7 @@ export const shops = [
     built: "An open-world 3D game on the city’s real streets. Haggle with Manju the auto driver, take the metro, and meet people who remember what you told them.",
     detail: "Streets and buildings are baked from OpenStreetMap. The radio makes its music live in the browser. It is still in pre-alpha.",
     stack: ["TypeScript", "React", "three.js", "OpenStreetMap"],
+    video: ["/film/rowdy-journey.mp4", "/film/rowdy-journey.webp"],
     links: [["Code", "https://github.com/18vikastg/real-bengaluru"]],
   },
 ];

@@ -216,6 +216,15 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .shop dt { font-weight: 700; color: #ffd15c; }
 .shop dd { margin-bottom: .9rem; max-width: 62ch; }
 .shop .row { margin-top: 1.2rem; }
+/* with room for it, the film stands beside the words */
+@media (min-width: 60rem) {
+  .shop { width: min(70rem, 100vw - 3rem); }
+  .shop-body { display: grid; grid-template-columns: 1.25fr 1fr; gap: 0 2.2rem; align-items: start; }
+  .shop img, .shop video { max-height: none; margin: 0; }
+  .shop dl { grid-area: 1 / 2 / span 2; }
+  .shop dd:last-child { margin: 0; }
+  .shop .row { margin-top: 1.3rem; }
+}
 
 /* Reel */
 .reeling, .reeling body { overflow: hidden; height: 100%; background: #14100f; }
