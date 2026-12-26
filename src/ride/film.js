@@ -6,7 +6,8 @@ import { VideoTexture } from "three";
  */
 export class Film {
   constructor(src) {
-    this.src = src;
+    // whoever is saving data gets the world, which is lighter than pictures of it, but no films in it
+    this.src = navigator.connection?.saveData ? "" : src;
     this.video = this.tex = null;
     this.playing = false;
   }
