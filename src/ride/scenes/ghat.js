@@ -99,6 +99,7 @@ export function ghatScene(mats) {
     update({ t, b: beat }) {
       const k = beat - STOP.pu;
       him.k = smooth(-0.2, -0.03, k);
+      him.shown = k > -0.205; // behind the bus, once it has stopped
       him.do(k < -0.22 ? "stand" : "wave");
       clouds.update(t, 1 - smooth(-0.35, -0.02, k) * 0.55);
     },
