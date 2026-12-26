@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { me, reels, shops, start, stops } from "./story";
+import { me, reels, shops, signs, start, stops } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
 import Next from "./ui/Next";
@@ -134,7 +134,8 @@ export default function App({ reel = "" }) {
         {stops.slice(1).map((s) => (
           <section key={s.id} data-beat={s.beat} id={s.id} className={`stop ${s.side || "left"}`}>
             <div className={`board ${s.board || ""}`}>
-              <h2>{s.title}</h2>
+              {/* without the 3D, the road sign in the picture can't change, so the words do */}
+              <h2>{s.toy === "contact" && company && mode !== "live" ? `${signs.next.name}: ${company}` : s.title}</h2>
               {s.text.map((p) => <p key={p}>{p}</p>)}
               {extras[s.toy || s.list]}
               {s.note && <p className="note">{s.note}</p>}
