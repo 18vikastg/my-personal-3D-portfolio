@@ -1,20 +1,55 @@
-// Paints a still of every stop: node tools/stills.mjs (needs `npm run dev` and Playwright, plus ImageMagick's convert)
-import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { chromium } from "playwright";
-mkdirSync("public/stills", { recursive: true });
-const b = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-for (const [name, width, height] of [["wide", 1600, 900], ["tall", 780, 1500]]) {
-  const p = await b.newPage({ viewport: { width, height } });
-  await p.goto("http://localhost:5173/tools/shot.html?q=high");
-  await p.waitForFunction(() => window.ready, null, { timeout: 120000 });
-  for (let i = 0; i <= 11; i++) {
-    const d = await p.evaluate((x) => { window.go(x, 0.05); return document.querySelector("canvas").toDataURL("image/png"); }, i);
-    const tmp = `/tmp/still-${name}.png`;
-    writeFileSync(tmp, Buffer.from(d.split(",")[1], "base64"));
-    execFileSync("convert", [tmp, "-quality", "66", "-define", "webp:method=6", `public/stills/${i}-${name}.webp`]);
-    rmSync(tmp);
+// Paints every picture that stands in for the 3D world: a still of each stop for
+// wide and for upright screens, the link preview and the home screen icon.
+//   npm run stills
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { createServer } from "vite";
+
+const { chromium } = await import("playwright").catch(() => {
+  console.error("This draws in a real browser. Get one first:\n  npm install --no-save playwright && npx playwright install chromium");
+  process.exit(1);
+});
+
+const server = await createServer({ server: { port: 5199 }, logLevel: "error" });
+await server.listen();
+const site = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+const only = process.argv.slice(2);
+const wanted = (name) => !only.length || only.includes(name);
+
+async function stills(name, width, height) {
+  const page = await browser.newPage({ viewport: { width, height } });
+  await page.goto(`${site}tools/shot.html?q=high`);
+  await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
+  for (let beat = 0; beat <= 12; beat++) {
+    const data = await page.evaluate((b) => { window.go(b, 0.05); return document.querySelector("canvas").toDataURL("image/webp", 0.68); }, beat);
+    await writeFile(`public/stills/${beat}-${name}.webp`, Buffer.from(data.split(",")[1], "base64"));
   }
-  await p.close();
+  await page.close();
 }
-await b.close();
+
+async function card() {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+  await page.goto(`${site}tools/card.html`);
+  await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
+  await page.screenshot({ path: "public/og.jpg", type: "jpeg", quality: 86 });
+  await page.close();
+}
+
+async function icon() {
+  const page = await browser.newPage({ viewport: { width: 180, height: 180 } });
+  // phones round the corners themselves
+  await page.setContent(`<style>body{margin:0}svg{display:block;width:180px;height:180px}</style>${(await readFile("public/favicon.svg", "utf8")).replace(/ rx="14"/, "")}`);
+  await page.screenshot({ path: "public/apple-touch-icon.png" });
+  await page.close();
+}
+
+await mkdir("public/stills", { recursive: true });
+await Promise.all([
+  wanted("wide") && stills("wide", 1600, 900),
+  wanted("tall") && stills("tall", 780, 1560),
+  wanted("card") && card(),
+  wanted("icon") && icon(),
+]);
+await browser.close();
+await server.close();
+console.log("Painted into public/");

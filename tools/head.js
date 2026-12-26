@@ -32,13 +32,23 @@ export function head(page) {
     <meta property="og:site_name" content="${esc(me.name)}" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(about)}" />
-    <meta property="og:image" content="${url}/og.png" />
+    <meta property="og:image" content="${url}/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${esc(meta.card)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(about)}" />
-    <meta name="twitter:image" content="${url}/og.png" />
+    <meta name="twitter:image" content="${url}/og.jpg" />
     <script type="application/ld+json">${JSON.stringify(person).replace(/</g, "\\u003c")}</script>`;
+}
+
+/** robots.txt and sitemap.xml */
+export function crawlers() {
+  const today = new Date().toISOString().slice(0, 10);
+  const pages = [`${url}/`, `${url}/facts`].map((loc) => `  <url><loc>${loc}</loc><lastmod>${today}</lastmod></url>`).join("\n");
+  return {
+    "robots.txt": `User-agent: *\nAllow: /\n\nSitemap: ${url}/sitemap.xml\n`,
+    "sitemap.xml": `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages}\n</urlset>\n`,
+  };
 }
