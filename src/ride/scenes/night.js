@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, beside, fitText, rng, road, sign } from "../kit";
+import { Film } from "../film";
+import { Builder, MY_SHIRT, beside, clamp, fitText, rng, road, sign } from "../kit";
 import { plants, scatter, wood } from "../land";
 import { U } from "../look";
 import { person } from "../people";
@@ -188,16 +189,12 @@ function projector({ poster, film, light = "#e01a20" }, width, height) {
   });
 
   const own = new THREE.Color(light), now = own.clone(), seen = new THREE.Color();
-  let video = null, eye = null, ready = false, rolling = false, wait = 0;
-  const get = () => {
-    video = Object.assign(document.createElement("video"), { src: film, muted: true, loop: true, playsInline: true, preload: "auto" });
-    video.addEventListener("playing", () => { u.f.value = new THREE.VideoTexture(video); fill(u.fPart, video.videoWidth, video.videoHeight); ready = true; }, { once: true });
-    eye = Object.assign(document.createElement("canvas"), { width: 4, height: 2 }).getContext("2d", { willReadFrequently: true });
-    eye.imageSmoothingQuality = "high";
-  };
+  const reel = new Film(film), eye = Object.assign(document.createElement("canvas"), { width: 4, height: 2 }).getContext("2d", { willReadFrequently: true });
+  eye.imageSmoothingQuality = "high";
+  let wait = 0;
   /** The colour the film has at the moment, on the whole: strong when it is bright. */
   const look = () => {
-    eye.drawImage(video, 0, 0, 4, 2);
+    eye.drawImage(reel.video, 0, 0, 4, 2);
     const d = eye.getImageData(0, 0, 4, 2).data, sum = [0, 0, 0];
     for (let i = 0; i < d.length; i++) if (i % 4 < 3) sum[i % 4] += (d[i] / 255) ** 2.2 / 8;
     const top = Math.max(...sum, 1e-4);
@@ -207,19 +204,14 @@ function projector({ poster, film, light = "#e01a20" }, width, height) {
     screen, poster: picture, light: now,
     /** `near`: time to get the film. `on`: time to show it, from the start. */
     update(dt, near, on) {
-      if (!film || !(near || video)) return;
-      if (!video) get();
-      if (on !== rolling) {
-        rolling = on;
-        if (on) { video.currentTime = 0; video.play().catch(() => {}); } else video.pause();
-      }
-      const shown = on && ready;
-      u.k.value = Math.min(1, Math.max(0, u.k.value + (shown ? dt : -dt) / 1.1));
+      reel.run(near, on, true);
+      if (reel.picture && !u.f.value) { u.f.value = reel.picture; fill(u.fPart, reel.video.videoWidth, reel.video.videoHeight); }
+      const shown = on && u.f.value;
+      u.k.value = clamp(u.k.value + (shown ? dt : -dt) / 1.1);
       if (shown && (wait -= dt) < 0) { wait = 0.15; look(); }
       now.lerp(shown ? seen : own, 1 - Math.exp(-dt * 5));
     },
-    /** Nobody is here any more. */
-    stop() { if (rolling) { rolling = false; u.k.value = 0; video.pause(); } },
+    stop() { reel.stop(); u.k.value = 0; },
   };
 }
 

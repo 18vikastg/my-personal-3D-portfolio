@@ -37,7 +37,7 @@ const shots = {
   year4: floor(3, "dusk", 1.3),
   degree: floor(4, "dusk", 1.7, 1.9, 2.9),
   work: { s: 457, cam: [467, 6.6, 16], look: [488, 4.8, -13], fov: 46, side: 0.55, mood: "dusk", tall: { cam: [471, 5.6, 16.5], look: [474.9, 4.3, -12] } },
-  reels: { s: 604, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], fov: 40, side: -0.8, mood: "dusk", tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } },
+  reels: { s: 604, cam: [584.5, 2.7, -4.5], look: [581.9, 2.05, -10.4], fov: 40, side: -0.8, mood: "dusk", span: 24, tall: { cam: [584.6, 2.9, -2.6], look: [582.4, 1.9, -10.4] } },
   plant: { s: 688, cam: [681, 8, 16], look: [698, 5.4, -22], fov: 48, side: 0.75, mood: "blue", tall: { cam: [700, 7, 23], look: [702.4, 8.6, -20] } },
   batch: { s: 729, cam: [714.4, 4.9, -3], look: [707.6, 2.7, -17], fov: 40, side: -0.75, mood: "blue", tall: { cam: [711.6, 4.4, 0], look: [708.7, 1.9, -17] } },
   award: { s: 794, cam: [797, 5, 24], look: [787, 12.6, -20], fov: 50, side: 0.8, mood: "night", tall: { s: 789, cam: [790, 5, 33], look: [786.4, 12.6, -20] } },
@@ -46,13 +46,16 @@ const shots = {
   next: { s: 1034, cam: [-19, 5.2, 0.6], look: [14, 6.6, -0.4], fov: 46, side: 0.72, mood: "dawn", ride: true, tall: { cam: [-21, 5.2, 1], look: [14, 6.2, 0] } },
 };
 
+/** The whole stall, with its name: before the camera goes in to the phone, and all there is time for in the reel. */
+const atStall = { ...shots.reels, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], span: undefined, tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } };
 /** The street of shops on the page: the bus waits in front of the first one, and then of the next ones. */
 const atShop = { ...shots.work, s: 465.4, cam: [470.8, 8.2, 15], look: [475.8, 4.7, -12], fov: 42, side: 0.85, tall: { s: 466.4, cam: [472, 5.5, 17], look: [475, 1.4, -12], fov: 46 } };
 
 // From here on, "along" always counts from the bus
 const fromBus = (k) => ({ ...k, cam: k.ride ? k.cam : [k.cam[0] - k.s, k.cam[1], k.cam[2]], look: k.ride ? k.look : [k.look[0] - k.s, k.look[1], k.look[2]] });
-const WIDE = ROUTE.map((id) => fromBus(shots[id])), TALL = ROUTE.map((id) => fromBus({ ...shots[id], ...shots[id].tall }));
-const [WIDE_STREET, TALL_STREET] = [[WIDE, {}], [TALL, atShop.tall]].map(([list, more]) => Object.assign([...list], { [STOP.work]: fromBus({ ...atShop, ...more }) }));
+const list = (more, tall) => ROUTE.map((id) => { const shot = more[id] || shots[id]; return fromBus(tall ? { ...shot, ...shot.tall } : shot); });
+/** Every shot, by [at the shops][without the way in to the phone][upright]. */
+const VIEWS = [{}, { work: atShop }].map((a) => [{}, { reels: atStall }].map((b) => [false, true].map((tall) => list({ ...a, ...b }, tall))));
 
 const eye = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
 
@@ -70,6 +73,8 @@ function mono(list, get, i, t, rest = REST) {
 }
 
 const SPAN = 48;
+/** Goes along at one speed, and brakes at the end. */
+const brake = (k, from = 0.6) => { const v = 2 / (1 + from); return k < from ? v * k : 1 - (v * (1 - Math.min(1, k)) ** 2) / (2 * (1 - from)); };
 
 /** The first stretch, to the first stop: into the phone, then the picture sharpens step by step. */
 const DIVE = 0.4;
@@ -82,9 +87,10 @@ const SHARPEN = [[0.47, 1, 0], [0.54, 1.5, 0.55], [0.61, 2.2, 1], [0.69, 4.2, 1.
  *   ease  how much of the room for the words to keep
  *   veil  what is passing in front of the lens, and `wipe` how far it has come (see veil.js)
  * With a `shop`, the bus waits in front of that one, counted from 0. Without, the view is down the whole street.
+ * `far` stays outside the stall, where all of it is in the picture.
  */
-export function shotAt(beat, out, tall = false, shop = null) {
-  const list = shop === null ? (tall ? TALL : WIDE) : tall ? TALL_STREET : WIDE_STREET;
+export function shotAt(beat, out, tall = false, { shop = null, far = false } = {}) {
+  const list = VIEWS[+(shop !== null)][+far][+tall];
   if (shop !== null) list[STOP.work].s = (tall ? atShop.tall.s : atShop.s) + shopX(shop) - shopX(0);
   const b = clamp(beat, 0, list.length - 1);
   const i = Math.min(Math.floor(b), list.length - 2), t = b - i, A = list[i], B = list[i + 1];
@@ -111,6 +117,15 @@ export function shotAt(beat, out, tall = false, shop = null) {
     return out;
   }
   if (CUT.has(ROUTE[i])) return acrossCut[ROUTE[i]](t, A, B, out, { line, world, tall });
+  if (!far && (ROUTE[i] === "work" || ROUTE[i] === "reels")) {
+    // up to the stall first, until all of it is in the picture, and then in to the phone; and out again the same way
+    const come = ROUTE[i] === "work", near = come ? B : A, k = come ? smooth(0.78, 1, t) : 1 - smooth(0, 0.34, t);
+    shotAt(i + (come ? brake(t / 0.84) : 1 - brake((1 - t) / 0.9)), out, tall, { shop, far: true });
+    out.cam.lerp(beside(near.s + near.cam[0], near.cam[2], near.cam[1]), k);
+    out.look.lerp(beside(near.s + near.look[0], near.look[2], near.look[1]), k);
+    out.span = mix(SPAN, near.span, k);
+    return out;
+  }
 
   const s = mono(list, (k) => k.s, i, t);
   out.s = s;

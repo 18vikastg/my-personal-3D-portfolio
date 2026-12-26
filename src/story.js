@@ -66,7 +66,9 @@ export const signs = {
     event: "Hackathon",
     fest: "Anveshan",
   },
-  stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer" },
+  // `film` plays on the phone on the tripod, without sound: one of your reels, as a small MP4 in public/film. With "" the phone shows what it films there.
+  // ASK VIKAS: the reel where their lights follow their music.
+  stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer", film: "" },
   plant: "Nothing moves until it is signed",
   hoarding: { big: ["Best", "Paper"], small: "SYNERGY 2026", number: "0.693", caption: "recall, from 0.495" },
   // `film` plays on the screen inside, without sound: a small MP4 in public/film. With "" the screen keeps showing the middle of the poster.

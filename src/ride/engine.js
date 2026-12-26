@@ -89,7 +89,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     sets.push(s);
     scene.add(s.group);
   }
-  const shops = world.street, last = world.morning;
+  const shops = world.street, last = world.morning, { view } = world.stall;
 
   const dots = new Dots(renderer), veil = new Veil(renderer);
   veil.warm();
@@ -134,7 +134,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   };
   let hover = null;
 
-  let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false, along = 0, speeding = 0;
+  let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false, filming = false, along = 0, speeding = 0;
   const right = new THREE.Vector3(), dir = new THREE.Vector3(), aboard = new THREE.Vector3(), people = [];
 
   /** Puts a camera where the shot wants it, with a little life from the pointer. */
@@ -154,6 +154,18 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     rain.mesh.position.set(cam.position.x, cam.position.y - 6, cam.position.z);
     sun.target.position.copy(focus);
     sun.position.copy(focus).addScaledVector(mood.dir, 110);
+  }
+
+  /** Films the world with another camera, for a screen that is in it. */
+  function relay(target, cam) {
+    const rains = rain.mesh.visible;
+    rain.mesh.visible = false;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.setRenderTarget(target);
+    renderer.render(scene, cam);
+    renderer.setRenderTarget(null);
+    renderer.shadowMap.autoUpdate = true;
+    rain.mesh.visible = rains;
   }
 
   function frame(dt) {
@@ -177,7 +189,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     const at = clamp(state.shop || 0, 0, shops.boards.length - 1);
     if (state.snap || Math.abs(beat - STOP.work) > 1) { along = at; speeding = 0; }
     else { speeding += (clamp(at - along, -2, 2) * 4.8 - speeding * 4.4) * dt; along += speeding * dt; }
-    shotAt(beat, shot, tall, state.shop === undefined ? null : along);
+    shotAt(beat, shot, tall, { shop: state.shop === undefined ? null : along, far: Boolean(state.reel) });
     setMood(shot.a, shot.b, shot.t);
     const holding = shot.dive >= 0;
     // the bus pulls up while the phone is still looking for a signal
@@ -248,13 +260,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
         phoneCamera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2;
         phoneCamera.updateProjectionMatrix();
         surround(phoneCamera, shot.look);
-        rain.mesh.visible = false;
-        renderer.shadowMap.autoUpdate = false;
-        renderer.setRenderTarget(village);
-        renderer.render(scene, phoneCamera);
-        renderer.setRenderTarget(null);
-        renderer.shadowMap.autoUpdate = true;
-        rain.mesh.visible = mood.rain > 0.02;
+        relay(village, phoneCamera);
       }
       // 2. the hand that holds it
       camera.layers.enable(NEAR_LAYER);
@@ -275,6 +281,16 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       Object.assign(sun.shadow.camera, { left: -shot.span, right: shot.span, top: shot.span, bottom: -shot.span });
       sun.shadow.camera.updateProjectionMatrix();
     }
+
+    // the phone in the stall sees its own room, and who is in it
+    const films = view.on && world.stall.group.visible;
+    if (films && (!filming || count % (tier.lcd + 1) === 0 || dt === 0)) {
+      const rest = scene.children.filter((o) => o.visible && !o.isLight && o !== world.stall.group && o !== cast.group);
+      for (const o of rest) o.visible = false;
+      relay(view.target, view.lens);
+      for (const o of rest) o.visible = true;
+    }
+    filming = films;
 
     if (shot.dots) {
       const rows = Math.round((aspect <= lcdAspect ? LCD.rows : (LCD.rows * lcdAspect) / aspect) * shot.dots.zoom);

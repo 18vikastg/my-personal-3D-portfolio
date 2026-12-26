@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import sheet from "../../screens.json";
+import { Film } from "../film";
 
 const W = 7.7, H = (W * 9) / 16, UP = 6.85, EDGE = 0.22;
 
@@ -16,7 +17,8 @@ export function screens(mats) {
   const mat = mats.screen(blank);
   const show = (tex) => { mat.map = tex; };
 
-  let asked = false, film = null, next = null, playing = false, last;
+  let asked = false, last;
+  const film = new Film(mats.film && (innerWidth * Math.min(devicePixelRatio, 1.5) > 1100 ? "/film/street.mp4" : "/film/street-small.mp4"));
   return {
     /** Puts up the screen for a shop, and says which part of the wall it needs. Shops without a film keep their windows. */
     hang(b, id, x, d) {
@@ -40,22 +42,15 @@ export function screens(mats) {
     /** `near`: time to get the picture. `on`: time to play. `cue`: when it changes, from the start. */
     update(dt, near, on, cue) {
       if (!dt || !parts.length) return;
-      if (cue !== last) { last = cue; if (film) film.currentTime = 0; }
+      if (cue !== last) { last = cue; film.rewind(); }
       if (near && !asked) {
         asked = true;
         new THREE.TextureLoader().load("/film/street.webp", (tex) => { if (!mat.map.isVideoTexture) show(tex); });
       }
+      film.run(false, on);
       // the picture stays until there is something on the film
-      if (next && (next.version || !film.requestVideoFrameCallback)) { show(next); next = null; }
-      if (!mats.film || on === playing) return;
-      playing = on;
-      if (!film) {
-        film = Object.assign(document.createElement("video"), { src: innerWidth * Math.min(devicePixelRatio, 1.5) > 1100 ? "/film/street.mp4" : "/film/street-small.mp4", muted: true, loop: true, playsInline: true });
-        film.addEventListener("playing", () => { next = new THREE.VideoTexture(film); }, { once: true });
-      }
-      if (on) film.play().catch(() => {}); else film.pause();
+      if (!mat.map.isVideoTexture && film.picture) show(film.picture);
     },
-    /** Nobody is here any more. */
-    stop() { if (playing) { playing = false; film.pause(); } },
+    stop() { film.stop(); },
   };
 }

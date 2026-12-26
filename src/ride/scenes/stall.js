@@ -1,10 +1,12 @@
 import * as THREE from "three";
+import { Film } from "../film";
 import { Builder, MY_SHIRT, beside, fitText, road, sign } from "../kit";
 import { person } from "../people";
+import { STOP } from "../route";
 import { signs } from "../../story";
 import { halo } from "./night";
 
-/** The stall where the reels are made: a phone on a tripod, and lights that follow the music. */
+/** The stall where the reels are made: a phone on a tripod that really films, and lights that follow the music. */
 export const STALL = 582.6;
 export function stall(mats) {
   const g = new THREE.Group();
@@ -30,12 +32,12 @@ export function stall(mats) {
   for (const x of [-4.7, -3.5]) b.box("#15131c", 0.95, 1.9, 0.75, x, 0.3, -2.75).cyl("#4a4456", 0.33, 0.06, x, 0.85, -2.36, { r: [Math.PI / 2, 0, 0], fine: true }).cyl("#4a4456", 0.2, 0.06, x, 1.6, -2.36, { r: [Math.PI / 2, 0, 0], fine: true });
 
   // the lazy engineer, talking to the camera, with a phone he is about to fix
-  const me = person(b, -0.9, -0.5, MY_SHIRT, { y: 0.3, r: 0.5, pose: "talk", close: true, seed: 0.05, light: 0.6, eyes: 0 });
+  const mx = -1.5, mz = -1, tx = 0.6, tz = 1.5, up = 2.2;
+  const me = person(b, mx, mz, MY_SHIRT, { y: 0.3, r: Math.atan2(tx - mx, tz - mz), pose: "talk", close: true, seed: 0.05, light: 0.6, eyes: 0 });
 
   // tripod, phone and ring light
-  const tx = 2.15, tz = 1.65;
-  for (let k = 0; k < 3; k++) b.bar("#15131c", [tx, 1.5, tz], [tx + Math.cos(k * 2.09 + 0.5) * 0.62, 0.28, tz + Math.sin(k * 2.09 + 0.5) * 0.62], 0.032);
-  b.bar("#15131c", [tx, 1.4, tz], [tx, 2.1, tz], 0.035);
+  for (let k = 0; k < 3; k++) b.bar("#15131c", [tx, 1.2, tz], [tx + Math.cos(k * 2.09 + 0.5) * 0.62, 0.28, tz + Math.sin(k * 2.09 + 0.5) * 0.62], 0.032);
+  b.bar("#15131c", [tx, 1.1, tz], [tx, up - PHONE.h / 2, tz], 0.035);
   b.end();
   // three people have stopped to watch
   b.roadside(STALL, -7.1, 0.28);
@@ -45,20 +47,23 @@ export function stall(mats) {
   b.end();
   g.add(b.build(mats));
 
-  // the filming phone faces him, with a ring of light around it
+  // the filming phone faces him, with a ring of light around it, and its screen faces the street
   const rig = new THREE.Group();
   beside(STALL, -9.4, 0, rig.position); rig.rotation.y = road.yaw(STALL);
   const cam = new THREE.Group();
-  cam.position.set(tx, 2.42, tz);
-  cam.lookAt(-0.9, 2.2, -0.5);
+  cam.position.set(tx, up, tz);
+  cam.lookAt(mx, up - 0.06, mz);
   const cb = new Builder(1);
-  cb.box("#15131c", 0.46, 0.86, 0.06, 0, -0.43, 0).box("#2c2838", 0.16, 0.16, 0.03, 0.1, 0.18, 0.045);
-  cb.add(new THREE.TorusGeometry(0.72, 0.07, 8, 32), "#fff4d8", [0, 0, 0.02], [0, 0, 0], 1, { glow: true, jitter: 0 });
-  // what the phone sees, on its back: him, and a red dot
-  cb.box("#5b2f86", 0.4, 0.76, 0.02, 0, -0.38, -0.035, { glow: true, jitter: 0 }).box(MY_SHIRT, 0.17, 0.26, 0.02, -0.02, -0.33, -0.045, { glow: true, jitter: 0 }).ball("#8a5536", [0.065, 0.075, 0.02], -0.02, 0.01, -0.045, { glow: true }).ball("#ff3b2e", [0.03, 0.03, 0.02], 0.13, 0.3, -0.05, { glow: true });
+  cb.add(slab(PHONE.w, PHONE.h, 0.07, 0.07), "#15131c", [0, 0, -0.035], [0, 0, 0], 1, { jitter: 0 }).box("#2c2838", 0.2, 0.2, 0.03, 0.12, PHONE.h / 2 - 0.28, 0.05);
+  cb.add(new THREE.TorusGeometry(0.82, 0.075, 12, 72), "#fff4d8", [0, 0, 0.02], [0, 0, 0], 1, { glow: true, jitter: 0 });
+  cb.bar("#15131c", [0, -PHONE.h / 2, 0], [0, -0.82, 0], 0.03);
   cam.add(cb.build(mats));
-  rig.add(cam);
-  const light = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), halo("#ffe9c0", 0.5));
+  const show = finder(signs.stall.film);
+  show.mesh.position.z = -0.0365; show.mesh.rotation.y = Math.PI;
+  show.lens.position.copy(cam.position); show.lens.lookAt(mx, 1.62, mz);
+  cam.add(show.mesh);
+  rig.add(cam, show.lens);
+  const light = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.6), halo("#ffe9c0", 0.5));
   light.position.copy(cam.position); light.quaternion.copy(cam.quaternion);
   rig.add(light);
 
@@ -87,9 +92,10 @@ export function stall(mats) {
 
   const c = new THREE.Color();
   return {
-    group: g, from: 470, to: 760,
+    group: g, from: 470, to: 760, leave: show.stop, view: show,
     /** Two beats a second, the way a song would drive it. */
-    update({ t, horn, b: now }) {
+    update({ t, horn, b: now, still }) {
+      show.update(now, t, still);
       me.do(horn > 0.05 || Math.floor((now * 7 + t) / 9) % 3 === 2 ? "wave" : "talk");
       const beat = Math.pow(1 - ((t * 2.05) % 1), 2.4) + horn;
       bars.forEach((x, i) => {
@@ -101,5 +107,79 @@ export function stall(mats) {
       wash.material.uniforms.c.value.setHSL((0.88 + Math.floor(t * 1.025) * 0.11) % 1, 0.9, 0.45);
       wash.material.uniforms.a.value = 0.3 + beat * 0.45;
     },
+  };
+}
+
+/** The phone on the tripod, and how big its screen is. */
+const PHONE = { w: 0.6, h: 1.22 }, GLASS = [0.54, 1.16];
+
+/** A flat box with round corners, seen from the front. */
+function slab(w, h, d, r) {
+  const x = w / 2 - r, y = h / 2 - r, s = new THREE.Shape();
+  s.absarc(x, y, r, 0, Math.PI / 2).absarc(-x, y, r, Math.PI / 2, Math.PI).absarc(-x, -y, r, Math.PI, Math.PI * 1.5).absarc(x, -y, r, Math.PI * 1.5, Math.PI * 2);
+  return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 6 });
+}
+
+/**
+ * What is on that phone: your reel, or as long as there is none, what the phone
+ * sees at this moment. The ride films it for that, with `lens`, onto `target`.
+ */
+function finder(src) {
+  const [w, h] = GLASS, reel = new Film(src);
+  const target = src ? null : new THREE.WebGLRenderTarget(368, 790, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: false });
+  const lens = new THREE.PerspectiveCamera(27, w / h, 0.2, 30);
+  let began = null, shown = -1;
+  // the camera app: a red dot and the time, and the button that starts it all
+  const app = sign(w, h, () => {}, 368);
+  const paint = (sec) => app.paint((c, W, H) => {
+    const mid = W / 2, low = H - 92;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = "#e5342b"; c.beginPath(); c.roundRect(mid - 62, 30, 124, 42, 21); c.fill();
+    c.fillStyle = "#fff"; c.beginPath(); c.arc(mid - 38, 51, 8, 0, 7); c.fill();
+    c.font = '700 28px "Anek"'; c.fillText(`${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`, mid + 14, 53);
+    const dark = c.createLinearGradient(0, H - 220, 0, H); dark.addColorStop(0, "rgba(10,4,18,0)"); dark.addColorStop(1, "rgba(10,4,18,.75)");
+    c.fillStyle = dark; c.fillRect(0, H - 220, W, 220);
+    c.lineWidth = 7; c.strokeStyle = "#fff"; c.beginPath(); c.arc(mid, low, 44, 0, 7); c.stroke();
+    c.fillStyle = "#e5342b"; c.beginPath(); c.roundRect(mid - 17, low - 17, 34, 34, 8); c.fill();
+    c.fillStyle = "#ffc21f"; c.beginPath(); c.roundRect(38, low - 24, 48, 48, 12); c.fill();
+    c.lineWidth = 5; c.beginPath(); c.arc(W - 62, low, 21, 0.9, 5.6); c.stroke();
+    c.fillStyle = "#fff"; c.beginPath(); c.moveTo(W - 58, low - 12); c.lineTo(W - 34, low - 8); c.lineTo(W - 40, low - 31); c.fill();
+  });
+  const u = { m: { value: target && target.texture }, app: { value: app.tex }, part: { value: new THREE.Vector2(1, 1) }, film: { value: 0 } };
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({
+    uniforms: u,
+    vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader: `uniform sampler2D m, app; uniform vec2 part; uniform float film; varying vec2 v;
+      void main(){
+        vec2 q = max(abs(v-.5)*vec2(${w},${h}) - vec2(${w},${h})*.5 + .05, 0.);
+        if (length(q) > .05) discard;
+        vec3 c = texture2D(m, (v-.5)*part+.5).rgb;
+        vec4 a = texture2D(app, v);
+        c = film > .5 ? pow(c, vec3(2.2)) : mix(c*1.25, a.rgb, a.a);
+        gl_FragColor = vec4(c, 1.);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  return {
+    mesh, lens, target,
+    /** Is there something to film? Only while somebody is looking. */
+    on: false,
+    update(beat, t, still) {
+      const near = Math.abs(beat - STOP.reels) < 0.6;
+      this.on = near && !src;
+      if (src) {
+        if (!still) reel.run(Math.abs(beat - STOP.reels) < 1.4, near, true);
+        if (reel.picture && !u.film.value) {
+          const wide = reel.video.videoWidth / reel.video.videoHeight / (w / h);
+          u.part.value.set(Math.min(1, 1 / wide), Math.min(1, wide)); u.m.value = reel.picture; u.film.value = 1;
+        }
+        return;
+      }
+      if (!near) { began = null; return; }
+      began ??= t;
+      const sec = still ? 12 : Math.floor(t - began);
+      if (sec !== shown) paint((shown = sec));
+    },
+    stop() { reel.stop(); },
   };
 }
