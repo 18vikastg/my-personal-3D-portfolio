@@ -20,7 +20,8 @@ export function auto(mats) {
   return b.build(mats);
 }
 
-function building(b, x, d, w, h, depth, color, r, opts = {}) {
+/** A plain city block with lit windows. */
+export function building(b, x, d, w, h, depth, color, r, opts = {}) {
   b.roadside(x, d);
   b.box(color, w, h, depth, 0, 0, 0, { jitter: 0.012 });
   b.box("#fff3dc", w + 0.3, 0.3, depth + 0.3, 0, h, 0);
@@ -29,8 +30,8 @@ function building(b, x, d, w, h, depth, color, r, opts = {}) {
     const wx = -w / 2 + (c + 0.5) * (w / cols), wy = 4.6 + f * 3.1;
     if (wy + 1.6 > h) continue;
     const on = r() < (opts.lit ?? 0.55);
-    b.box("#fff3dc", 1.36, 1.72, 0.1, wx, wy - 0.1, depth / 2);
-    b.box(on ? ["#ffd27a", "#ffb95e", "#ffe6a3"][Math.floor(r() * 3)] : "#264a5c", 1.1, 1.45, 0.16, wx, wy, depth / 2, { glow: on, jitter: 0 });
+    b.panel("#fff3dc", 1.36, 1.72, wx, wy - 0.1, depth / 2 + 0.05);
+    b.panel(on ? ["#ffd27a", "#ffb95e", "#ffe6a3"][Math.floor(r() * 3)] : "#264a5c", 1.1, 1.45, wx, wy, depth / 2 + 0.08, { glow: on, jitter: 0 });
     if (r() < 0.3) b.box("#e9e4da", 0.8, 0.5, 0.4, wx, wy - 0.75, depth / 2 + 0.2);
     if (f > 0 && r() < 0.35) b.box(["#e8413a", "#2f77a8", "#f7f1df", "#f2b22d"][Math.floor(r() * 4)], 0.7, 0.9, 0.05, wx, wy - 1.05, depth / 2 + 0.55);
   }
@@ -85,8 +86,9 @@ export function street(mats) {
   // The rest of the block, before and after the shops, and a second row behind
   const spare = shops.length < ROOM ? Array.from({ length: ROOM - shops.length }, (_, k) => [shopX(ROOM - 1 - k), 14]) : [];
   for (const [x, w] of [[441, 13], [456, 14], [600, 15], ...spare]) building(b, x, -14.5, w, 11 + r() * 10, 10, WALLS[Math.floor(r() * 8)], r);
-  for (let x = 428; x < 640; x += 15) building(b, x, -46 - r() * 8, 13, 20 + r() * 20, 10, WALLS[Math.floor(r() * 8)], r, { lit: 0.4 });
-  for (let x = 420; x < 900; x += 19) building(b, x, -84 - r() * 14, 16, 26 + r() * 34, 12, ["#8a7fb0", "#a98bb0", "#7f8fb8"][Math.floor(r() * 3)], r, { lit: 0.35 });
+  const back = new Builder(79);
+  for (let x = 428; x < 640; x += 15) building(back, x, -46 - r() * 8, 13, 20 + r() * 20, 10, WALLS[Math.floor(r() * 8)], r, { lit: 0.4 });
+  for (let x = 420; x < 900; x += 19) building(back, x, -84 - r() * 14, 16, 26 + r() * 34, 12, ["#8a7fb0", "#a98bb0", "#7f8fb8"][Math.floor(r() * 3)], r, { lit: 0.35 });
 
   // The metro viaduct behind the shops
   for (let x = 430; x < 640; x += 14) { b.roadside(x, -28); b.cyl("#d8cfc8", 1, 13, 0, 0, 0, { fine: true }).box("#d8cfc8", 2.2, 1, 6, 0, 13, 0); b.end(); }
@@ -123,7 +125,7 @@ export function street(mats) {
   person(b, 0, 0.42, MY_SHIRT, { y: 1.72, r: Math.PI, pose: "paint", close: true, eyes: 0, tool: brush, load: "brush" });
   b.cyl("#e8413a", 0.15, 0.24, 0.42, 2.7, 0.1);
   b.end();
-  g.add(b.build(mats));
+  g.add(b.build(mats), back.build(mats, mats.lit, false));
 
   const pink = [], coco = [];
   for (let i = 0; i < 12; i++) pink.push({ x: FIRST - 7.75 - 15.5 + i * 15.5, d: -6.7, y: 0.2, s: 0.58 + r() * 0.16, r: r() * 6 });
@@ -142,7 +144,7 @@ export function street(mats) {
 
   const autos = [0, 1, 2, 3].map(() => { const a = auto(mats); g.add(a); return a; });
   return {
-    group: g, from: 380, to: 910, boards,
+    group: g, from: 357, to: 910, boards,
     update({ t }) {
       const k = ((t * 17) % 420) + 330;
       beside(k, -28, 15.2, train.position);

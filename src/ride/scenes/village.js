@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, fitText, rng, road, sign, smooth } from "../kit";
-import { TERRACES, ground, plants, scatter, wood } from "../land";
+import { TERRACES, garden, ground, plants, scatter, wood } from "../land";
 import { U, mood } from "../look";
 import { person, stroll } from "../people";
 import { STOP } from "../route";
@@ -184,8 +184,8 @@ function greenery(g, mats, r) {
     if (!near && x > 105 && x < 133) continue;
     tufts.push({ x, d, y: near ? undefined : -0.1, s: 0.5 + r() * 0.65, r: r() * 6 });
   }
-  g.add(wood(mats.lit, forest[0], 1), wood(mats.lit, forest[1], 2, "#24664a", "#5a9d52"));
-  g.add(scatter(plants.areca(), mats.leaf, areca, 0.1), scatter(plants.banana(), mats.leaf, banana, 0.08), scatter(plants.coconut(), mats.leaf, coco, 0.08), scatter(plants.tuft(), mats.leaf, tufts, 0.2, false));
+  g.add(wood(mats, forest[0], 1), wood(mats, forest[1], 2, "#24664a", "#5a9d52"));
+  g.add(garden(mats, areca), scatter(plants.banana(), mats.leaf, banana, 0.08), scatter(plants.coconut(), mats.leaf, coco, 0.08), scatter(plants.tuft(), mats.leaf, tufts, 0.2, false));
 }
 
 /** Someone who goes up and down a stretch of road with an umbrella, or a pot on the head. Returns what they carry. */

@@ -68,8 +68,16 @@ export class Builder {
   box(color, w, h, d, x = 0, y = 0, z = 0, o = {}) {
     return this.add(BOX, color, [x, y + h / 2, z], o.r || [0, 0, 0], [w, h, d], { jitter: 0.025, ...o });
   }
+  /** Only the front of a box: for windows and posters on a wall. */
+  panel(color, w, h, x = 0, y = 0, z = 0, o = {}) {
+    return this.add(PLANE, color, [x, y + h / 2, z], [0, 0, 0], [w, h, 1], { jitter: 0.025, ...o });
+  }
   cyl(color, r, h, x = 0, y = 0, z = 0, o = {}) {
     return this.add(o.fine ? CYL16 : o.rough ? CYL5 : CYL8, color, [x, y + h / 2, z], o.r || [0, 0, 0], [r, h, o.rz ?? r], o);
+  }
+  /** A trunk or a post: five sides and no ends. */
+  tube(color, r, h, x = 0, y = 0, z = 0, o = {}) {
+    return this.add(TUBE, color, [x, y + h / 2, z], [0, 0, 0], [r, h, r], o);
   }
   cone(color, r, h, x = 0, y = 0, z = 0, o = {}) {
     return this.add(CONE, color, [x, y + h / 2, z], o.r || [0, 0, 0], [r, h, r], o);
@@ -90,14 +98,24 @@ export class Builder {
   gable(color, w, h, d, x = 0, y = 0, z = 0, o = {}) {
     return this.add(PRISM, color, [x, y, z], o.r || [0, 0, 0], [w, h, d], o);
   }
-  build(mats, paint = mats.lit) {
+  /** The finished shapes. Long ones are cut into lengths, so that what the camera can't see costs nothing. */
+  build(mats, paint = mats.lit, cast = true) {
     const g = new THREE.Group();
+    const place = (shape) => shape.attributes.position.array[0];
     for (const [list, mat, shadow] of [[this.lit, paint, true], [this.glow, mats.glow, false]]) {
-      if (!list.length) continue;
-      const mesh = new THREE.Mesh(mergeGeometries(list), mat);
-      mesh.castShadow = mesh.receiveShadow = shadow;
-      g.add(mesh);
-      list.forEach((x) => x.dispose());
+      const cut = new Map(), ends = list.map(place), long = Math.max(...ends) - Math.min(...ends) > LENGTH * 1.5;
+      for (const shape of list) {
+        const k = long ? Math.floor(place(shape) / LENGTH) : 0;
+        if (!cut.has(k)) cut.set(k, []);
+        cut.get(k).push(shape);
+      }
+      for (const part of cut.values()) {
+        const mesh = new THREE.Mesh(mergeGeometries(part), mat);
+        mesh.castShadow = shadow && cast;
+        mesh.receiveShadow = shadow;
+        g.add(mesh);
+        part.forEach((x) => x.dispose());
+      }
     }
     return g;
   }
@@ -106,8 +124,10 @@ export class Builder {
   }
 }
 
-const UP = new THREE.Vector3(0, 1, 0);
+const UP = new THREE.Vector3(0, 1, 0), LENGTH = 56;
+const PLANE = new THREE.PlaneGeometry(1, 1);
 const BOX = new THREE.BoxGeometry(1, 1, 1);
+const TUBE = new THREE.CylinderGeometry(1, 1, 1, 5, 1, true);
 const CYL5 = new THREE.CylinderGeometry(1, 1, 1, 5);
 const CYL8 = new THREE.CylinderGeometry(1, 1, 1, 9);
 const CYL16 = new THREE.CylinderGeometry(1, 1, 1, 20);

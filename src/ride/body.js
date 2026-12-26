@@ -260,7 +260,7 @@ function pose(m, rows, first, painted) {
     Object.assign(s.uniforms, { uCast: { value: rows }, uFirst: first });
     s.vertexShader = s.vertexShader
       .replace("#include <common>", `#include <common>
-        uniform highp sampler2D uCast; uniform int uFirst; attribute vec4 aBone;${painted ? " varying float vShine, vLight;" : ""}
+        uniform highp sampler2D uCast; uniform int uFirst; attribute vec4 aBone;${painted ? " varying float vShine; varying vec2 vLight;" : ""}
         vec4 cell(int x){ return texelFetch(uCast, ivec2(x, uFirst + gl_InstanceID), 0); }
         vec3 onBone(float b, vec4 p){ int i = int(b + .5) * 3; return vec3(dot(cell(i), p), dot(cell(i + 1), p), dot(cell(i + 2), p)); }`)
       .replace("#include <begin_vertex>", `
@@ -276,22 +276,35 @@ function pose(m, rows, first, painted) {
         int part = int(aBone.w + .5) % 16;
         if (part < 14) vColor *= cell(${ROW.paint} + part).rgb;
         vShine = part == 14 ? 1. : 0.;
-        vLight = cell(${ROW.light}).r;`);
+        vLight = cell(${ROW.light}).rg;`);
     s.fragmentShader = s.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vShine, vLight;")
-      .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight + diffuseColor.rgb * uNight * vLight, diffuseColor.rgb, vShine);\n#include <opaque_fragment>");
+      .replace("#include <common>", "#include <common>\nvarying float vShine; varying vec2 vLight;")
+      .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight + diffuseColor.rgb * (uNight * vLight.x + vLight.y), diffuseColor.rgb, vShine);\n#include <opaque_fragment>");
   };
   m.customProgramCacheKey = () => `cast-${painted}`;
   return m;
 }
 
-/** One mesh for everybody at one level of detail. `first` is where its rows start. */
+/** One mesh for everybody at one level of detail. `first` is where its rows start. The plainest body casts the shadows. */
 export function bodyMesh(detail, mats, rows, shadow) {
-  const first = { value: 0 };
-  const m = new THREE.Mesh(bodyGeometry(detail), pose(mats.patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), rows, first, true));
+  const first = { value: 0 }, g = bodyGeometry(detail), n = g.attributes.position.count;
+  if (shadow && detail) {
+    const plain = bodyGeometry(0), more = plain.attributes.position.count;
+    for (const [name, a] of Object.entries(g.attributes)) {
+      const all = new Float32Array((n + more) * a.itemSize);
+      all.set(a.array); all.set(plain.attributes[name].array, n * a.itemSize);
+      g.setAttribute(name, new THREE.BufferAttribute(all, a.itemSize));
+    }
+    g.setDrawRange(0, n);
+  }
+  const m = new THREE.Mesh(g, pose(mats.patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), rows, first, true));
   m.customDepthMaterial = pose(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }), rows, first, false);
   m.frustumCulled = false;
   m.castShadow = shadow;
   m.receiveShadow = true;
+  if (g.drawRange.start === 0 && Number.isFinite(g.drawRange.count)) {
+    m.onBeforeShadow = () => g.setDrawRange(n, Infinity);
+    m.onAfterShadow = () => g.setDrawRange(0, n);
+  }
   return { mesh: m, first };
 }

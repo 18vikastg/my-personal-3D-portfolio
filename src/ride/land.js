@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { Builder, beside, clamp, fbm, noise, rng, road, smooth } from "./kit";
 import { U } from "./look";
 
@@ -124,9 +125,10 @@ export function scatter(geo, mat, places, tint = 0.16, shadow = true) {
     if (!cut.has(k)) cut.set(k, []);
     cut.get(k).push(p);
   }
-  const o = new THREE.Object3D(), c = new THREE.Color();
+  const o = new THREE.Object3D(), c = new THREE.Color(), { shade } = geo.userData;
   for (const list of cut.values()) {
     const m = new THREE.InstancedMesh(geo, mat, list.length);
+    if (shade) { m.onBeforeShadow = () => geo.setDrawRange(shade[0], shade[1]); m.onAfterShadow = () => geo.setDrawRange(0, shade[0]); }
     list.forEach((p, i) => {
       if (p.z === undefined) beside(p.x, p.d, p.y ?? ground(p.x, p.d) - 0.15, o.position);
       else o.position.set(p.x, p.y, p.z);
@@ -147,14 +149,28 @@ export function scatter(geo, mat, places, tint = 0.16, shadow = true) {
   return group;
 }
 
-/** A wood: whole trees by the road, and simpler ones without shadows in the distance. */
-export function wood(mat, places, seed, dark, light) {
-  const group = new THREE.Group(), far = (p) => Math.abs(p.d) > 92;
-  group.add(
-    scatter(plants.forest(seed, dark, light), mat, places.filter((p) => !far(p))),
-    scatter(plants.forest(seed, dark, light, true), mat, places.filter(far), 0.16, false)
-  );
+/** Sorts places into bands by how far from the road they are. */
+const bands = (places, ...ends) => [0, ...ends].map((from, i) => places.filter((p) => { const d = Math.abs(p.d); return d >= from && d < (ends[i] ?? Infinity); }));
+
+/** A wood: whole trees by the road, and simpler ones the further back they are. `mats.fine` keeps whole ones for longer. */
+export function wood(mats, places, seed, dark, light) {
+  const group = new THREE.Group();
+  bands(places, 46 * mats.fine, 96 * mats.fine).forEach((list, far) => group.add(scatter(plants.forest(seed, dark, light, far), mats.lit, list, 0.16, far < 2)));
   return group;
+}
+/** A palm garden, drawn the same way. */
+export function garden(mats, places) {
+  const group = new THREE.Group();
+  bands(places, 34 * mats.fine).forEach((list, far) => group.add(scatter(plants.areca(far), mats.leaf, list, 0.1)));
+  return group;
+}
+
+/** Gives a shape a much plainer one to cast its shadow with. Nobody counts the leaves in a shadow. */
+function shaded(geo, plain) {
+  const n = geo.attributes.position.count, g = mergeGeometries([geo, plain]);
+  g.userData.shade = [n, plain.attributes.position.count];
+  g.setDrawRange(0, n);
+  return g;
 }
 
 const frond = (len, wide, droop, folds = 5) => {
@@ -176,30 +192,38 @@ const frond = (len, wide, droop, folds = 5) => {
 
 export const plants = {
   /** Areca: a ringed pole with a small tight crown, the garden tree of the Malnad hills. */
-  areca() {
-    const b = new Builder(11);
-    for (let i = 0; i < 6; i++) b.cyl(i % 2 ? "#8fa08a" : "#a9b59a", 0.13 - i * 0.008, 1.75, 0, i * 1.75, 0, { rough: true });
-    b.cyl("#6fae4e", 0.17, 1.1, 0, 10.4, 0, { rough: true });
-    const f = frond(2.7, 0.42, 1.7);
-    for (let i = 0; i < 9; i++) b.add(f, i % 2 ? "#2f8b4d" : "#4aa652", [0, 11.3, 0], [0, i * 0.7 + (i % 2) * 0.2, i % 3 === 0 ? 0.55 : 0.12], 1);
-    for (let i = 0; i < 7; i++) b.ball("#f08a24", 0.14, Math.cos(i) * 0.32, 10.2 - (i % 3) * 0.2, Math.sin(i) * 0.32, { rough: true });
-    return b.geometry();
+  areca(far = 0) {
+    const b = new Builder(11), rings = far ? 2 : 6;
+    for (let i = 0; i < rings; i++) b.tube(i % 2 ? "#8fa08a" : "#a9b59a", 0.13 - (i * 0.048) / rings, 10.5 / rings, 0, (i * 10.5) / rings, 0);
+    if (!far) b.tube("#6fae4e", 0.17, 1.1, 0, 10.4, 0);
+    const f = frond(2.7, 0.42, 1.7, far ? 3 : 5), n = far ? 7 : 9;
+    for (let i = 0; i < n; i++) b.add(f, i % 2 ? "#2f8b4d" : "#4aa652", [0, 11.3, 0], [0, (i * 6.3) / n + (i % 2) * 0.2, i % 3 === 0 ? 0.55 : 0.12], 1);
+    if (!far) for (let i = 0; i < 5; i++) b.ball("#f08a24", 0.15, Math.cos(i * 1.25) * 0.32, 10.2 - (i % 3) * 0.2, Math.sin(i * 1.25) * 0.32, { rough: true });
+    const s = new Builder(1).tube("#000", 0.12, 11.3), w = frond(2.7, 0.42, 1.7, 2);
+    for (let i = 0; i < 7; i++) s.add(w, "#000", [0, 11.3, 0], [0, i * 0.9, i % 3 === 0 ? 0.55 : 0.12], 1);
+    return shaded(b.geometry(), s.geometry());
   },
   coconut() {
     const b = new Builder(12);
-    for (let i = 0; i < 7; i++) b.cyl("#8c6a55", 0.24 - i * 0.015, 1.5, Math.sin(i * 0.25) * 0.7, i * 1.4, 0, { rough: true });
+    for (let i = 0; i < 7; i++) b.tube("#8c6a55", 0.24 - i * 0.015, 1.5, Math.sin(i * 0.25) * 0.7, i * 1.4, 0);
     const f = frond(4.1, 0.6, 2.9, 6);
     for (let i = 0; i < 11; i++) b.add(f, i % 2 ? "#2d7a48" : "#5a9a44", [0.68, 10.2, 0], [0, i * 0.571, i % 3 === 0 ? 0.5 : 0.05], 1);
     for (let i = 0; i < 5; i++) b.ball("#7e9a3a", 0.29, 0.68 + Math.cos(i * 1.26) * 0.38, 9.8, Math.sin(i * 1.26) * 0.38, { rough: true });
-    return b.geometry();
+    const s = new Builder(1).tube("#000", 0.2, 10, 0.4), w = frond(4.1, 0.6, 2.9, 2);
+    for (let i = 0; i < 9; i++) s.add(w, "#000", [0.68, 10.2, 0], [0, i * 0.7, i % 3 === 0 ? 0.5 : 0.05], 1);
+    return shaded(b.geometry(), s.geometry());
   },
-  /** far = true is the same tree with fewer faces, for the distance. */
-  forest(seed, a = "#2b7350", c = "#3f8f58", far = false) {
-    const b = new Builder(seed), rough = far;
-    b.cyl("#5a3d33", 0.32, 3.4, 0, 0, 0, { rough });
-    const r = rng(seed);
-    for (let i = 0; i < 6; i++) b.ball(i % 2 ? a : c, [1.7 + r() * 0.9, 1.25 + r() * 0.6, 1.7 + r() * 0.9], (r() - 0.5) * 2.8, 3.8 + i * 0.55, (r() - 0.5) * 2.8, { r: [r() * 3, r() * 3, 0], rough });
-    return b.geometry();
+  /** `far` is 0 for a tree by the road, 1 for one further back and 2 for one in the distance. */
+  forest(seed, a = "#2b7350", c = "#3f8f58", far = 0) {
+    const b = new Builder(seed), s = new Builder(1), r = rng(seed);
+    if (far < 2) b.tube("#5a3d33", 0.32, 3.4);
+    s.tube("#000", 0.32, 3.4);
+    for (let i = 0; i < 6; i++) {
+      const size = [1.7 + r() * 0.9, 1.25 + r() * 0.6, 1.7 + r() * 0.9], at = [(r() - 0.5) * 2.8, 3.8 + i * 0.55, (r() - 0.5) * 2.8], o = { r: [r() * 3, r() * 3, 0], rough: far > 0 };
+      if (far < 2 || i % 2) b.ball(i % 2 ? a : c, far < 2 ? size : size.map((v) => v * 1.25), ...at, o);
+      if (i !== 2 && i !== 4) s.ball("#000", size, ...at, { ...o, rough: true });
+    }
+    return far < 2 ? shaded(b.geometry(), s.geometry()) : b.geometry();
   },
   /** Tabebuia: for a few weeks a year Bengaluru turns this pink. */
   trumpet() {
@@ -207,9 +231,13 @@ export const plants = {
     b.cyl("#6b4a48", 0.26, 3.6, 0, 0, 0);
     b.bar("#6b4a48", [0, 3, 0], [1.4, 5, 0.6], 0.12);
     b.bar("#6b4a48", [0, 3, 0], [-1.3, 5.2, -0.5], 0.12);
-    const r = rng(5);
-    for (let i = 0; i < 11; i++) b.ball(["#ff6fa5", "#ff93ba", "#f0508e"][i % 3], [1.2 + r() * 0.7, 0.85 + r() * 0.5, 1.2 + r() * 0.7], (r() - 0.5) * 4.6, 4.9 + r() * 2.1, (r() - 0.5) * 4, { r: [r() * 3, r() * 3, 0], jitter: 0.09 });
-    return b.geometry();
+    const r = rng(5), s = new Builder(1).tube("#000", 0.26, 4.6);
+    for (let i = 0; i < 11; i++) {
+      const size = [1.2 + r() * 0.7, 0.85 + r() * 0.5, 1.2 + r() * 0.7], at = [(r() - 0.5) * 4.6, 4.9 + r() * 2.1, (r() - 0.5) * 4], o = { r: [r() * 3, r() * 3, 0], jitter: 0.09 };
+      b.ball(["#ff6fa5", "#ff93ba", "#f0508e"][i % 3], size, ...at, o);
+      s.ball("#000", size, ...at, { ...o, rough: true });
+    }
+    return shaded(b.geometry(), s.geometry());
   },
   /** Banana: a few huge leaves on a short stem. */
   banana() {
@@ -240,9 +268,9 @@ export const plants = {
   },
   boulder() {
     const b = new Builder(16);
-    b.ball("#b98062", [1.6, 1.15, 1.3], 0, 0.7, 0, { r: [0.3, 0.5, 0.2] });
-    b.ball("#9c6650", [0.9, 0.75, 1], 1.2, 0.4, 0.7);
-    return b.geometry();
+    b.ball("#b98062", [1.6, 1.15, 1.3], 0, 0.7, 0, { r: [0.3, 0.5, 0.2] }).ball("#9c6650", [0.9, 0.75, 1], 1.2, 0.4, 0.7);
+    const s = new Builder(1).ball("#000", [1.6, 1.15, 1.3], 0, 0.7, 0, { r: [0.3, 0.5, 0.2], rough: true }).ball("#000", [0.9, 0.75, 1], 1.2, 0.4, 0.7, { rough: true });
+    return shaded(b.geometry(), s.geometry());
   },
 };
 

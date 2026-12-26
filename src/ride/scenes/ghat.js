@@ -72,7 +72,7 @@ export function ghatScene(mats) {
   for (const [x, y, z, k, c] of [[0, 0.45, 0, 1, "#2c8a4e"], [0.8, 0.3, 0.3, 0.7, "#46a354"], [-0.6, 0.35, 0.4, 0.75, "#378f4a"], [0.1, 0.9, -0.1, 0.65, "#5bb25a"]]) shrub.ball(c, [k, k * 0.8, k], x, y, z, { rough: true, r: [x, y * 3, z] });
   g.add(
     scatter(plants.forest(31, "#1f6a4a", "#2f8352"), mats.lit, big, 0.2),
-    scatter(plants.forest(32, "#23644d", "#2f7a55", true), mats.lit, far, 0.18, false),
+    scatter(plants.forest(32, "#23644d", "#2f7a55", 1), mats.lit, far, 0.18, false),
     scatter(shrub.geometry(), mats.lit, bush, 0.22),
     scatter(plants.tuft("#3f9a4c", "#7cc04e"), mats.leaf, low, 0.22, false),
     scatter(plants.areca(), mats.leaf, palm, 0.1),

@@ -43,8 +43,9 @@ class Person {
     });
     const worn = { skirt: this.build.skirt, pallu: dress.pallu, towel: o.towel || (dress.towel && o.extra), bun: o.hair === "bun" || (o.hair === "grey" && dress.skirt === SARI), plaits: o.hair === "plaits", bag: o.bag, phone: o.pose === "look" || o.load === "phone", idcard: o.idcard, cap: o.cap, cover: o.cover };
     for (const [k, on] of Object.entries(worn)) if (on) this.paint[WEAR[k] * 4 + 3] = 1;
-    /** How much lamplight falls on them at night. */
+    /** How much lamplight falls on them at night, and in a room with its lights on all day. */
     this.light = o.light || 0;
+    this.lamp = o.lamp || 0;
     this.pose = new Float32Array(SIZE);
     this.was = null;
     this.fade = 1;
@@ -150,8 +151,8 @@ export class Cast {
       if (p.on) this.ride(p);
       const r = p.root, dx = r[9] - cx, dy = r[10] + HIP - cy, dz = r[11] - cz, deep = -(dx * f[8] + dy * f[9] + dz * f[10]);
       if (deep < -4 || deep > 190) continue;
-      const side = Math.abs(dx * f[0] + dy * f[1] + dz * f[2]);
-      if (side > Math.max(0, deep) * edge + 7) continue;
+      if (Math.abs(dx * f[0] + dy * f[1] + dz * f[2]) > Math.max(0, deep) * edge + 7) continue;
+      if (Math.abs(dx * f[4] + dy * f[5] + dz * f[6]) > Math.max(0, deep) * half * 1.6 + 5) continue;
       const tall = (p.scale * 1.8) / Math.max(1, deep) / half;
       seen[(p.close && tall > 0.12) || tall > 0.4 ? 2 : tall > 0.1 ? 1 : 0].push(p);
     }
@@ -166,6 +167,7 @@ export class Cast {
         standUp(p.pose, p, p.root, this.data, at);
         this.data.set(p.paint, at + ROW.paint * 4);
         this.data[at + ROW.light * 4] = p.light;
+        this.data[at + ROW.light * 4 + 1] = p.lamp;
         if (p.tool) this.grip(p);
       }
       mesh.geometry.instanceCount = row - first.value;

@@ -197,7 +197,7 @@ export function morning(mats) {
   for (let i = 0; i < 50; i++) { const s = r() < 0.5 ? -1 : 1; coco.push({ x: 970 + r() * 330, d: s * (11 + r() * 32), s: 0.85 + r() * 0.5, r: r() * 6 }); }
   for (let i = 0; i < 640; i++) { const s = r() < 0.5 ? -1 : 1; tufts.push({ x: 965 + r() * 300, d: s * (5.6 + r() * 20), s: 0.6 + r() * 0.8, r: r() * 6 }); }
   for (let i = 0; i < 22; i++) { const s = r() < 0.5 ? -1 : 1; pink.push({ x: 1030 + r() * 200, d: s * (11 + r() * 16), s: 0.8 + r() * 0.35, r: r() * 6 }); }
-  g.add(wood(mats.lit, trees, 8, "#57893f", "#83a849"), scatter(plants.coconut(), mats.leaf, coco, 0.1), scatter(plants.tuft("#7fa045", "#d9b54a"), mats.leaf, tufts, 0.2, false), scatter(plants.trumpet(), mats.lit, pink, 0.08));
+  g.add(wood(mats, trees, 8, "#57893f", "#83a849"), scatter(plants.coconut(), mats.leaf, coco, 0.1), scatter(plants.tuft("#7fa045", "#d9b54a"), mats.leaf, tufts, 0.2, false), scatter(plants.trumpet(), mats.lit, pink, 0.08));
 
   const b = new Builder(121);
   b.roadside(GANTRY, 0, 0, 0);

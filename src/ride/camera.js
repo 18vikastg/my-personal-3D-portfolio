@@ -1,9 +1,16 @@
 import * as THREE from "three";
 import { GHAT, beside, clamp, ghat, mix, smooth } from "./kit";
-import { CUT, ROUTE } from "./route";
+import { CUT, ROUTE, STOP } from "./route";
+import { CAMPUS, leadAt } from "./scenes/campus";
 
 /** A place on the last straight of the ghat road, counted from the middle of its valley. */
 const hebri = (x) => GHAT + ghat.starts[4] + ghat.across / 2 + x;
+
+/** Looking into one floor of the college. The two numbers with it are how much higher than the floor the camera is, and looks. */
+const floor = (f, mood, up = 2, to = 1.75) => {
+  const y = CAMPUS.floors[f], c = CAMPUS.x;
+  return { s: 396, cam: [c + 4.2, y + up, -3.2], look: [c + 2.7, y + to, -16], fov: 46, side: 0.8, mood, span: 20, tall: { cam: [c + 1.1, y + up, -2], look: [c + 0.9, y + to, -16] } };
+};
 
 /**
  * The shot list. One entry per stop of the ride:
@@ -12,6 +19,7 @@ const hebri = (x) => GHAT + ghat.starts[4] + ghat.across / 2 + x;
  *   look  what it looks at, in the same terms
  *   side  where the subject sits, -1 left to 1 right, so the words get the other half
  *   mood  the light
+ *   span  how far around the subject shadows are drawn; less is sharper
  *   tall  the same shot for a phone held upright, where the words sit below
  * "along" counts from the start of the road, or from the bus where `ride` is true.
  */
@@ -22,6 +30,11 @@ const shots = {
   school: { s: 181, cam: [203.5, 5, 9.5], look: [197.5, 3.7, -16], fov: 44, side: 0.8, mood: "clearing", tall: { cam: [198, 5.2, 13], look: [196.2, 3.4, -16] } },
   pu: { s: hebri(86), cam: [hebri(34), 3.7, 15.5], look: [hebri(39.5), 5, -16], fov: 46, side: 0.8, mood: "clearing", tall: { cam: [hebri(41), 3.7, 14.5], look: [hebri(42), 4.7, -14] } },
   college: { s: 352, cam: [369, 3.2, 15], look: [349, 7.2, -16], fov: 48, side: 0.8, mood: "noon", tall: { cam: [364, 3.4, 19], look: [351, 5.6, -10] } },
+  year1: floor(0, "morning"),
+  year2: floor(1, "day"),
+  year3: floor(2, "gold"),
+  year4: floor(3, "dusk"),
+  degree: floor(4, "dusk", 1.9, 2.9),
   work: { s: 457, cam: [467, 6.6, 16], look: [488, 4.8, -13], fov: 46, side: 0.55, mood: "dusk", tall: { cam: [471, 5.6, 16.5], look: [474.9, 4.3, -12] } },
   reels: { s: 604, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], fov: 40, side: -0.8, mood: "dusk", tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } },
   plant: { s: 688, cam: [681, 8, 16], look: [698, 5.4, -22], fov: 48, side: 0.75, mood: "blue", tall: { cam: [700, 7, 23], look: [702.4, 8.6, -20] } },
@@ -46,6 +59,8 @@ function mono(list, get, i, t) {
   return P(i) * (2 * t3 - 3 * t2 + 1) + m0 * (t3 - 2 * t2 + t) + P(i + 1) * (-2 * t3 + 3 * t2) + m1 * (t3 - t2);
 }
 
+const SPAN = 48;
+
 /** The first stretch, to the first stop: into the phone, then the picture sharpens step by step. */
 const DIVE = 0.4;
 const SHARPEN = [[0.47, 1, 0], [0.54, 1.5, 0.55], [0.61, 2.2, 1], [0.69, 4.2, 1.7]];
@@ -61,7 +76,7 @@ export function shotAt(beat, out, tall = false) {
   const list = tall ? TALL : WIDE;
   const b = clamp(beat, 0, list.length - 1);
   const i = Math.min(Math.floor(b), list.length - 2), t = b - i, A = list[i], B = list[i + 1];
-  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, dive: -1, dots: null, ease: 1, inside: false });
+  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, dive: -1, dots: null, ease: 1, inside: false, span: SPAN });
 
   /** Goes straight from one place to another, each given as [along, height, sideways]. */
   const line = (to, p, q, k) => beside(mix(p[0], q[0], k), mix(p[2], q[2], k), mix(p[1], q[1], k), to);
@@ -89,6 +104,7 @@ export function shotAt(beat, out, tall = false) {
   out.s = s;
   out.fov = mono(list, (k) => k.fov, i, t);
   out.side = mono(list, (k) => k.side, i, t);
+  out.span = mix(A.span || SPAN, B.span || SPAN, smooth(0, 1, t));
 
   if (ROUTE[i] === "films") {
     // Through the doors: line up with the entrance first, walk in low enough for the canopy, then look up
@@ -101,9 +117,37 @@ export function shotAt(beat, out, tall = false) {
   }
   const at = (f) => [0, 1, 2].map((j) => mono(list, (k) => k[f][j], i, t));
   const c = at("cam"), l = at("look");
+  if (i >= STOP.year1 && i < STOP.degree) climb(b - STOP.year1, A, B, c, l, tall);
+  if (ROUTE[i] === "college") {
+    // back over the road until all four floors are in the picture, then in on the first
+    const k = smooth(0.02, 0.98, t), u = 1 - k, whole = [CAMPUS.x - 3, 8.6, tall ? 34 : 21], all = [CAMPUS.x + 1.5, tall ? 9 : 8, -14];
+    const by = (p, m, q) => p * u * u + (2 * m - (p + q) / 2) * 2 * u * k + q * k * k;
+    for (let j = 0; j < 3; j++) {
+      const on = j === 0 ? s : 0;
+      c[j] = by(A.cam[j] + (j ? 0 : A.s), whole[j], B.cam[j] + (j ? 0 : B.s)) - on;
+      l[j] = by(A.look[j] + (j ? 0 : A.s), all[j], B.look[j] + (j ? 0 : B.s)) - on;
+    }
+  }
+  if (ROUTE[i] === "degree") {
+    // off the roof: back over the road first, then down and along the street
+    const back = smooth(0, 0.6, t), on = smooth(0.12, 1, t), down = smooth(0.08, 0.95, t);
+    [on, down, back].forEach((k, j) => { c[j] = mix(A.cam[j], B.cam[j], k) + (j === 2 ? 5 * Math.sin(Math.PI * clamp(t * 1.15)) : 0); l[j] = mix(A.look[j], B.look[j], j === 1 ? down : smooth(0.05, 0.92, t)); });
+  }
   beside(s + c[0], c[2], c[1], out.cam);
   beside(s + l[0], l[2], l[1], out.look);
   return out;
+}
+
+const lead = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
+/** On the stairs of the college the camera keeps up with the one in yellow. */
+function climb(e, A, B, cam, look, tall) {
+  const i = Math.floor(e), t = e - i;
+  leadAt(i, from); leadAt(i + 1, to);
+  let x = 0, y = 0;
+  // a little behind him and a little ahead, so that it glides where he turns
+  for (let k = -3; k <= 3; k++) { leadAt(clamp(e + k * 0.035, i, i + 1), lead); x += lead.x / 7; y += lead.y / 7; }
+  const rise = smooth(0, 1, clamp((y - from.y) / (to.y - from.y))), side = (x - mix(from.x, to.x, smooth(0, 1, t))) * (tall ? 1 : 0.5);
+  for (const [p, f] of [[cam, "cam"], [look, "look"]]) { p[0] = mix(A[f][0], B[f][0], smooth(0, 1, t)) + side; p[1] = mix(A[f][1], B[f][1], rise); }
 }
 
 /** Covers the lens until `cut`, and clears it again. */

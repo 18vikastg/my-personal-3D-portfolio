@@ -55,6 +55,17 @@ export const signs = {
   ghat: { local: "ಆಗುಂಬೆ ಘಾಟ್", name: "Agumbe Ghat", bends: 14 },
   pu: { local: "ಅಮೃತ ಭಾರತಿ ಪದವಿ ಪೂರ್ವ ಕಾಲೇಜು", name: "Amratha Bharathi PU College, Hebri" },
   milestone: { local: "ಬೆಂಗಳೂರು", name: "Bengaluru", year: "2022" },
+  // The college: a number and the years on each landing, and what is written on the walls of the four floors and the roof
+  college: {
+    name: "JSS Academy of Technical Education",
+    years: [["2022 to 23", "1"], ["2023 to 24", "2"], ["2024 to 25", "3"], ["2025 to 26", "4"]],
+    board: ["#include <stdio.h>", "int main() {", "   printf(\"hello, world\");", "}"],
+    first: "First commit, September 2024",
+    app: "Security operations",
+    flow: ["Weigh", "Mix", "Check", "Sign"],
+    event: "Hackathon",
+    fest: "Anveshan",
+  },
   stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer" },
   plant: "Nothing moves until it is signed",
   hoarding: { big: ["Best", "Paper"], small: "SYNERGY 2026", number: "0.693", caption: "recall, from 0.495" },
@@ -285,15 +296,20 @@ export const reels = [
  * where the bus is at each second.
  */
 export const captions = [
-  [0.3, 3.1, "No network", "Growing up in a village of 400"],
-  [7.3, 9.6, "Home", "Talkalkoppa, Karnataka"],
-  [10.1, 13.2, "Phone broken?", "Ask Vikas"],
-  [15.2, 18, "Then, Bengaluru", "Seven things I built"],
-  [18.5, 20.1, "Too lazy", "to do anything twice"],
-  [20.7, 22.6, "3,000+ people", "work on software I built"],
-  [23.2, 24.9, "Best paper", "SYNERGY 2026"],
-  [25.2, 27.2, "Also, films", "I write and direct them"],
-  [28.6, 31, "Next stop?", "vikastg.vercel.app"],
+  [0.3, 3, "No network", "Growing up in a village of 400"],
+  [7, 9.1, "Home", "Talkalkoppa, Karnataka"],
+  [9.6, 12.7, "Phone broken?", "Ask Vikas"],
+  [13.2, 14.7, "School", "Nisarani, until 2020"],
+  [17.2, 20.2, "Down the ghat", "PU college in Hebri"],
+  [21.2, 23.2, "Bengaluru", "A seat in engineering, 2022"],
+  [23.8, 28.6, "Four years", "One floor at a time"],
+  [29.4, 31.7, "Graduated", "May 2026"],
+  [32.3, 33.8, "Seven shops", "Seven things I built"],
+  [34, 35.3, "Too lazy", "to do anything twice"],
+  [35.7, 37.6, "3,000+ people", "work on software I built"],
+  [38, 39.3, "Best paper", "SYNERGY 2026"],
+  [39.7, 42.2, "Also, films", "I write and direct them"],
+  [43.4, 45.5, "Next stop?", "vikastg.vercel.app"],
 ];
 
 /* ------------------------------------------------------------------ */

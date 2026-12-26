@@ -2,7 +2,11 @@ import * as THREE from "three";
 import { Builder, beside, fitText, rng, road, sign } from "../kit";
 import { ground, plants, scatter, wood } from "../land";
 import { STOP } from "../route";
+import { CAMPUS } from "./campus";
 import { signs } from "../../story";
+
+/** The college stands here, and in front of it the camera needs room. */
+const taken = (x, d) => d > -40 && d < 44 && Math.abs(x - CAMPUS.x) < 24;
 
 /** The highway across the plains: wind turbines, boulders, a painted lorry. */
 export function highway(mats) {
@@ -13,16 +17,15 @@ export function highway(mats) {
   for (let i = 0; i < 520; i++) { const s = r() < 0.6 ? -1 : 1, x = 255 + r() * 185, d = s * (6 + r() * 34); if (d > 0 && Math.abs(x - 351) < 4) continue; tf.push({ x, d, s: 0.6 + r() * 0.8, r: r() * 6 }); }
   for (let i = 0; i < 26; i++) co.push({ x: 285 + r() * 140, d: -(24 + r() * 40), s: 0.8 + r() * 0.5, r: r() * 6 });
   for (let i = 0; i < 90; i++) bushes.push({ x: 270 + r() * 165, d: -(16 + r() * 110), s: 0.3 + r() * 0.4, r: r() * 6 });
-  g.add(scatter(plants.boulder(), mats.lit, bl, 0.12), scatter(plants.tuft("#b98a32", "#e3b64a"), mats.leaf, tf, 0.2, false), scatter(plants.coconut(), mats.leaf, co, 0.1), wood(mats.lit, bushes, 6, "#7f8a3a", "#a59b3f"));
+  const [rocks, grass, palms, scrub] = [bl, tf, co, bushes].map((list) => list.filter((p) => !taken(p.x, p.d)));
+  g.add(scatter(plants.boulder(), mats.lit, rocks, 0.12), scatter(plants.tuft("#b98a32", "#e3b64a"), mats.leaf, grass, 0.2, false), scatter(plants.coconut(), mats.leaf, palms, 0.1), wood(mats, scrub, 6, "#7f8a3a", "#a59b3f"));
 
-  const b = new Builder(31);
+  const b = new Builder(31), towers = new Builder(32);
   const rotors = [];
   for (const [x, d, s] of [[278, -96, 1.1], [304, -128, 1.25], [326, -92, 1], [352, -118, 1.2], [380, -96, 1.05], [404, -130, 1.2]]) {
     const y = ground(x, d);
-    b.roadside(x, d, y - 1);
-    b.at(0, 0, 0, 0, s);
-    b.add(new THREE.CylinderGeometry(0.42, 0.95, 32, 10), "#fff6e6", [0, 16, 0]).box("#fff6e6", 1.2, 1.2, 3, 0, 31.5, 0.3);
-    b.end().end();
+    towers.roadside(x, d, y - 1).at(0, 0, 0, 0, s);
+    towers.add(new THREE.CylinderGeometry(0.42, 0.95, 32, 10), "#fff6e6", [0, 16, 0]).box("#fff6e6", 1.2, 1.2, 3, 0, 31.5, 0.3).end().end();
     const rb = new Builder(1);
     rb.ball("#e9ddc9", 0.7, 0, 0, 0);
     for (let i = 0; i < 3; i++) { const a = (i * Math.PI * 2) / 3; rb.box("#fffaf0", 0.85, 13, 0.2, -Math.sin(a) * 6.8, Math.cos(a) * 6.8 - 6.5, 0, { r: [0, 0, a] }); }
@@ -33,9 +36,10 @@ export function highway(mats) {
     rotors.push(m);
     g.add(m);
   }
+  g.add(towers.build(mats));
   // power line
   let prev = null;
-  for (let x = 256; x < 430; x += 24) {
+  for (let x = 256; x < 390; x += 24) {
     b.roadside(x, -13);
     b.box("#5a4238", 0.2, 8, 0.2, 0, 0, 0).box("#5a4238", 0.16, 0.16, 2, 0, 7.3, 0);
     b.end();
@@ -70,7 +74,7 @@ export function highway(mats) {
   const truck = lorry(mats);
   g.add(truck);
   return {
-    group: g, from: 180, to: 520,
+    group: g, from: 180, to: 440, until: STOP.year4,
     update({ t, b: beat }) {
       rotors.forEach((m, i) => { m.rotation.z = -t * (0.7 + i * 0.05) - i; });
       const x = 412 - (beat - STOP.college + 1) * 92;

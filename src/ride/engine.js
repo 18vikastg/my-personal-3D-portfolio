@@ -13,6 +13,7 @@ import { heroPhone, sink } from "./scenes/phone";
 import { schoolScene, villageScene } from "./scenes/village";
 import { ghatScene } from "./scenes/ghat";
 import { highway } from "./scenes/highway";
+import { campus } from "./scenes/campus";
 import { street } from "./scenes/street";
 import { stall } from "./scenes/stall";
 import { plant } from "./scenes/plant";
@@ -56,7 +57,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   scene.fog = new THREE.Fog("#fff", 50, 300);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.3, 1000);
   const phoneCamera = new THREE.PerspectiveCamera(45, LCD.cols / LCD.rows, 0.3, 1000);
-  const mats = materials();
+  const mats = Object.assign(materials(), { fine: tier.fine });
   const dome = sky();
   const hemi = new THREE.HemisphereLight("#fff", "#444", 1);
   const sun = new THREE.DirectionalLight("#fff", 2);
@@ -76,7 +77,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   const cast = new Cast(mats, tier.shadow > 0);
   scene.add(land, bus.group, rain.mesh, cast.group);
   const world = {}, sets = [];
-  for (const [name, make] of Object.entries({ villageScene, schoolScene, ghatScene, highway, street, stall, plant, hoarding, cinema, morning })) {
+  for (const [name, make] of Object.entries({ villageScene, schoolScene, ghatScene, highway, campus, street, stall, plant, hoarding, cinema, morning })) {
     await idle();
     if (state.dead) return null;
     const s = (world[name] = make(mats));
@@ -191,9 +192,11 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
     aboard.y += 2;
     people.length = 0;
-    land.visible = shot.s < GHAT;
+    // close to one thing, the rest of the world can rest
+    const alone = sets.find((s) => s.alone?.(beat));
+    land.visible = shot.s < GHAT && !alone;
     for (const s of sets) {
-      s.group.visible = shot.s > s.from && shot.s < s.to;
+      s.group.visible = alone ? s === alone : shot.s > s.from && shot.s < s.to && !(beat > s.until);
       if (!s.group.visible) continue;
       s.update(env);
       people.push(...s.people);
@@ -258,6 +261,10 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     dir.copy(shot.look).sub(shot.cam);
     const focus = holding ? hero.rig.position.clone() : shot.inside || !land.visible ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
     surround(camera, focus);
+    if (sun.castShadow && sun.shadow.camera.top !== shot.span) {
+      Object.assign(sun.shadow.camera, { left: -shot.span, right: shot.span, top: shot.span, bottom: -shot.span });
+      sun.shadow.camera.updateProjectionMatrix();
+    }
 
     if (shot.dots) {
       const rows = Math.round((aspect <= lcdAspect ? LCD.rows : (LCD.rows * lcdAspect) / aspect) * shot.dots.zoom);
