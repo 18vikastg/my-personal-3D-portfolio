@@ -128,6 +128,13 @@ export function shotAt(beat, out, tall = false) {
       l[j] = by(A.look[j] + (j ? 0 : A.s), all[j], B.look[j] + (j ? 0 : B.s)) - on;
     }
   }
+  if (ROUTE[i] === "work") {
+    // along the shops first, far enough back for the screens above them, and only then up close
+    const near = smooth(0.66, 1, t), high = Math.sin(Math.PI * clamp(t / 0.92)) ** 0.7;
+    for (const j of [1, 2]) { c[j] = mix(A.cam[j], B.cam[j], near); l[j] = mix(A.look[j], B.look[j], near); }
+    l[1] += (tall ? 1.3 : 0.9) * high; c[2] += (tall ? 1.2 : 0) * high;
+    out.fov = mix(A.fov, B.fov, near);
+  }
   if (ROUTE[i] === "degree") {
     // off the roof: back over the road first, then down and along the street
     const back = smooth(0, 0.6, t), on = smooth(0.12, 1, t), down = smooth(0.08, 0.95, t);

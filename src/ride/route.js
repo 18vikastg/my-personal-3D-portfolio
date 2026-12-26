@@ -11,5 +11,5 @@ export const CUT = new Set(["school", "pu", "film"]);
 export const WAY = {
   home: [5.5, 0], pu: [8.5, 0.9], college: [5, 0.2],
   year1: [6, 0.4], year2: [4.8, 0.15], year3: [4.8, 0.15], year4: [4.8, 0.15], degree: [5, 0.2],
-  work: [5.5, 0.3], next: [5, 0.2],
+  work: [5.5, 0.3], reels: [9, 0.8], next: [5, 0.2],
 };

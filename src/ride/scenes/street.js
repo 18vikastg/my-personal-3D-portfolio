@@ -2,6 +2,8 @@ import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, fitText, rng, road, sign } from "../kit";
 import { plants, scatter } from "../land";
 import { person, stroll } from "../people";
+import { STOP } from "../route";
+import { screens } from "./screens";
 import { shops } from "../../story";
 
 const WALLS = ["#f2b134", "#3aa6a0", "#ef7f5a", "#5a7fc4", "#e9a0b4", "#8fbf6a", "#f4dcae", "#b889c9"];
@@ -20,7 +22,7 @@ export function auto(mats) {
   return b.build(mats);
 }
 
-/** A plain city block with lit windows. */
+/** A plain city block with lit windows. `bare` is a part of its front without any: [half its width, from, to]. */
 export function building(b, x, d, w, h, depth, color, r, opts = {}) {
   b.roadside(x, d);
   b.box(color, w, h, depth, 0, 0, 0, { jitter: 0.012 });
@@ -28,7 +30,7 @@ export function building(b, x, d, w, h, depth, color, r, opts = {}) {
   const floors = Math.floor((h - 4) / 3.1), cols = Math.max(2, Math.floor(w / 2.7));
   for (let f = 0; f < floors; f++) for (let c = 0; c < cols; c++) {
     const wx = -w / 2 + (c + 0.5) * (w / cols), wy = 4.6 + f * 3.1;
-    if (wy + 1.6 > h) continue;
+    if (wy + 1.6 > h || (opts.bare && Math.abs(wx) < opts.bare[0] + 0.7 && wy + 1.6 > opts.bare[1] && wy < opts.bare[2])) continue;
     const on = r() < (opts.lit ?? 0.55);
     b.panel("#fff3dc", 1.36, 1.72, wx, wy - 0.1, depth / 2 + 0.05);
     b.panel(on ? ["#ffd27a", "#ffb95e", "#ffe6a3"][Math.floor(r() * 3)] : "#264a5c", 1.1, 1.45, wx, wy, depth / 2 + 0.08, { glow: on, jitter: 0 });
@@ -49,10 +51,10 @@ export function street(mats) {
   for (let x = 432; x < 900; x += 4) { b.roadside(x + 2, -7.4); b.box("#d8b3a4", 3.95, 0.28, 3.4, 0, 0, 0, { jitter: 0.07 }).box(Math.floor(x / 4) % 2 ? "#ffcb2e" : "#2a2228", 3.95, 0.3, 0.25, 0, 0, 1.8); b.end(); }
   for (let x = 432; x < 900; x += 6) { b.roadside(x + 3, 7.2); b.box("#c79d94", 5.9, 0.25, 3, 0, 0, 0, { jitter: 0.06 }); b.end(); }
 
-  const boards = [];
+  const boards = [], films = screens(mats);
   shops.slice(0, ROOM).forEach((s, i) => {
-    const x = shopX(i), wall = WALLS[i], h = 10 + ((i * 37) % 3) * 3.1;
-    building(b, x, -14.5, 14, h, 10, wall, r, { lit: 0.6 });
+    const x = shopX(i), wall = WALLS[i], h = 12.7 + ((i * 37) % 3) * 2.2;
+    building(b, x, -14.5, 14, h, 10, wall, r, { lit: 0.6, bare: films.hang(b, s.id, x, -9.5) });
     b.roadside(x, -9.45);
     // shop opening, lit from inside
     b.box("#ffcf86", 9.6, 2.7, 0.1, 0, 0.35, 0.02, { glow: true, jitter: 0 }).box("#4b2a35", 10, 0.2, 0.3, 0, 3.05, 0.05);
@@ -96,7 +98,7 @@ export function street(mats) {
 
   // Lamps, festoon lights, people
   for (const x of [451, 482, 513, 544, 575, 606, 636, 664, 722, 752, 774, 806, 836, 880]) { b.roadside(x - 0.4, -5.9); b.bar("#453a4a", [0, 0, 0], [0, 7, 0], 0.08).bar("#453a4a", [0, 7, 0], [0, 7.4, 1.8], 0.06).box("#fff0b8", 0.3, 0.12, 0.8, 0, 7.3, 1.9, { glow: true }); b.end(); }
-  for (let x = 466; x < 566; x += 12.5) for (let k = 0; k <= 12; k++) {
+  for (let x = FIRST - GAP / 2; x < 580; x += GAP) for (let k = 0; k <= 12; k++) {
     const t = k / 12, p = beside(x + Math.sin(k) * 0.2, -9 + t * 16, 8.2 - Math.sin(t * Math.PI) * 1.5);
     b.ball(["#ffd76a", "#ff8f6a", "#fff3c8"][k % 3], 0.13, p.x, p.y, p.z, { glow: true });
     if (k) { const q = beside(x + Math.sin(k - 1) * 0.2, -9 + ((k - 1) / 12) * 16, 8.3 - Math.sin(((k - 1) / 12) * Math.PI) * 1.5); b.bar("#3a2430", q.toArray(), [p.x, p.y + 0.1, p.z], 0.02); }
@@ -140,12 +142,13 @@ export function street(mats) {
     for (let w = 0; w < 6; w++) tb.box("#ffe09a", 1.4, 0.95, 2.9, k * 13.6 - 5 + w * 2, 1.05, 0, { glow: true, jitter: 0 });
   }
   const train = tb.build(mats);
-  g.add(train);
+  g.add(train, films.build());
 
   const autos = [0, 1, 2, 3].map(() => { const a = auto(mats); g.add(a); return a; });
   return {
     group: g, from: 357, to: 910, boards,
-    update({ t }) {
+    update({ t, dt, b: beat, still }) {
+      films.update(dt, beat > STOP.college, !still && beat > STOP.work - 0.8 && beat < STOP.reels + 0.4);
       const k = ((t * 17) % 420) + 330;
       beside(k, -28, 15.2, train.position);
       train.rotation.y = road.yaw(k);

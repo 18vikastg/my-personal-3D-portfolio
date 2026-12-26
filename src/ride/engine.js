@@ -57,7 +57,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   scene.fog = new THREE.Fog("#fff", 50, 300);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.3, 1000);
   const phoneCamera = new THREE.PerspectiveCamera(45, LCD.cols / LCD.rows, 0.3, 1000);
-  const mats = Object.assign(materials(), { fine: tier.fine });
+  const mats = Object.assign(materials(), { fine: tier.fine, film: tier.film });
   const dome = sky();
   const hemi = new THREE.HemisphereLight("#fff", "#444", 1);
   const sun = new THREE.DirectionalLight("#fff", 2);
@@ -189,7 +189,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     state.speed = speed;
     state.rain = mood.rain;
     state.now = beat;
-    const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
+    const env = { t, dt, b: beat, still: state.still, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
     aboard.y += 2;
     people.length = 0;
     // close to one thing, the rest of the world can rest

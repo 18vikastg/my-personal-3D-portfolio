@@ -63,7 +63,7 @@ export const U = {
 
 /** Lit world paint: flat faces, haze that pools in low ground, and wind for leaves. */
 export function materials() {
-  const patch = (m, { wind = false, crop = false, glow = false, bright = 0, lamp = 0 } = {}) => {
+  const patch = (m, { wind = false, crop = false, glow = false, bright = 0, lamp = 0, screen = false } = {}) => {
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader
@@ -96,6 +96,8 @@ export function materials() {
           #endif
           vWy = (modelMatrix * wp4).y;`
         );
+      // a film and the picture before it look the same to the shader, so nothing is built when one takes over from the other
+      if (screen) s.fragmentShader = s.fragmentShader.replace("#include <map_fragment>", "diffuseColor.rgb = pow(texture2D(map, vMapUv).rgb, vec3(2.2)) * mix(0.8, 1.05, uNight);");
       s.fragmentShader = s.fragmentShader
         .replace("#include <common>", "#include <common>\nuniform float uNight; uniform float uMist; uniform vec3 uMistColor; varying float vWy;")
         .replace("#include <opaque_fragment>", glow ? "outgoingLight *= mix(0.55, 2.1, uNight);\n#include <opaque_fragment>" : bright || lamp ? `outgoingLight += diffuseColor.rgb * (${lamp.toFixed(2)} + uNight * ${bright.toFixed(2)});\n#include <opaque_fragment>` : "#include <opaque_fragment>")
@@ -106,7 +108,7 @@ export function materials() {
            #include <fog_fragment>`
         );
     };
-    m.customProgramCacheKey = () => `ride-${wind}-${crop}-${glow}-${bright}-${lamp}-${m.type}`;
+    m.customProgramCacheKey = () => `ride-${wind}-${crop}-${glow}-${bright}-${lamp}-${screen}-${m.type}`;
     return m;
   };
   const lit = patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }));
@@ -121,7 +123,8 @@ export function materials() {
   const board = (tex) => patch(new THREE.MeshLambertMaterial({ map: tex }), lights);
   const glow = patch(new THREE.MeshBasicMaterial({ vertexColors: true }), { glow: true });
   const signMat = (tex, night = false) => patch(new (night ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ map: tex, transparent: false }), {});
-  return { lit, leaf, crop, hall, facade, room, board, glow, signMat, patch };
+  const screen = (tex) => patch(new THREE.MeshBasicMaterial({ map: tex }), { screen: true });
+  return { lit, leaf, crop, hall, facade, room, board, glow, signMat, screen, patch };
 }
 
 /** The sky: three poster colours, a low sun and drifting cloud bands. */

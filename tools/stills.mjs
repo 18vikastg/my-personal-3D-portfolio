@@ -23,7 +23,9 @@ async function stills(name, width, height, detail = 0.68) {
   await page.goto(`${site}tools/shot.html?q=high${name === "small" ? "&lean=0" : ""}`);
   await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
   for (const [beat, id] of ROUTE.entries()) {
-    const data = await page.evaluate(([b, d]) => { window.go(b, 0.05); return document.querySelector("canvas").toDataURL("image/webp", d); }, [beat, detail]);
+    const draw = () => page.evaluate(([b, d]) => { window.go(b, 0.05); return document.querySelector("canvas").toDataURL("image/webp", d); }, [beat, detail]);
+    let data = await draw();
+    if (await page.evaluate(() => window.loading)) { await page.waitForFunction(() => !window.loading); data = await draw(); }
     await writeFile(`public/stills/${id}-${name}.webp`, Buffer.from(data.split(",")[1], "base64"));
   }
   await page.close();

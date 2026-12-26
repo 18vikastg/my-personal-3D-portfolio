@@ -8,7 +8,8 @@
     "build": "vite build && node tools/prerender.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
-    "stills": "node tools/stills.mjs"
+    "stills": "node tools/stills.mjs",
+    "screens": "node tools/screens.mjs"
   },
   "dependencies": {
     "@emailjs/browser": "^4.4.1",

@@ -2,7 +2,13 @@
 <canvas id="c"></canvas>
 <script type="module">
   import "/src/fonts/fonts.css";
+  import { DefaultLoadingManager as loads } from "three";
   import { startRide } from "/src/ride/engine.js";
+  // some pictures are only fetched when the ride gets near them
+  const { itemStart, itemEnd } = loads;
+  window.loading = 0;
+  loads.itemStart = (url) => { window.loading++; itemStart(url); };
+  loads.itemEnd = (url) => { window.loading--; itemEnd(url); };
   const q = new URLSearchParams(location.search);
   const state = (window.state = { beat: 0, hold: true, still: true, snap: true, lean: +(q.get("lean") ?? 1), dpr: +(q.get("dpr") || 1) });
   window.ride = await startRide(document.getElementById("c"), state, q.get("q") || "high", {});
