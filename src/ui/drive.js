@@ -6,6 +6,8 @@ export const DRIVE = [[0, 0], [2.4, 0.02], [5, 0.41], [6.7, 0.7], [8.1, 1], [9, 
 export const REEL_END = 31;
 /** When the phone comes apart, and when it goes back together. */
 export const REPAIR = [[10.7, 1], [11.6, 2]];
+/** When the bus honks, if the sound is on. */
+export const HORNS = [14.4, 28.9];
 
 const n = DRIVE.length;
 const pace = (i) => (DRIVE[i + 1][1] - DRIVE[i][1]) / (DRIVE[i + 1][0] - DRIVE[i][0]);

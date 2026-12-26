@@ -32,6 +32,8 @@ const NEAR_LAYER = 1;
  *   reel     no words to make room for, so everything comes closer
  *   hold     no clock of its own: every frame is asked for with frame(dt)
  *   still    the picture after everything has settled, for tools/stills.mjs
+ * and, for the sound, the ride writes back `speed`, `rain`, `now` (the beat on
+ * screen) and `lost` (1 while the phone has no network).
  */
 export async function startRide(canvas, state, tierName, { onFail, onShop, onSignal } = {}) {
   const tier = { ...TIERS[tierName] };
@@ -195,9 +197,11 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     rain.set(mood.rain);
 
     hero.rig.visible = holding;
+    state.lost = 0;
     if (holding) {
       const sig = hero.update(t, dt, { mx: mouse.x, my: mouse.y, moved: mouse.moved && !state.reel, dive: shot.dive, found: found || state.still });
       if (!found && sig > 0.7) { found = true; onSignal?.(); }
+      state.lost = 1 - smooth(0.3, 0.7, sig);
       // 1. the village, as small as the phone's screen
       if (count % tier.lcd === 0 || dt === 0) {
         phoneCamera.position.copy(camera.position);

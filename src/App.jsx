@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { horn, soundFrame, soundOn } from "./ride/sound";
 import { me, reels, shops, signs, start, stops } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
@@ -48,20 +49,13 @@ export default function App({ reel = "" }) {
     if (stops.some((s) => s.id === id)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   }, []);
 
-  const toot = useCallback(async () => {
-    const { horn } = await import("./ride/sound");
-    horn();
-    state.current.horn = 1;
-  }, [state]);
-  const toggleSound = async () => {
-    const { soundOn } = await import("./ride/sound");
-    soundOn(!sound);
-    setSound(!sound);
-  };
+  const toot = useCallback(() => { horn(); state.current.horn = 1; }, [state]);
+  const toggleSound = () => { soundOn(!sound); setSound(!sound); };
+  // ?reel=1&sound=1 has sound too, from the first tap on
+  const onReelTap = useCallback(() => { if (new URLSearchParams(location.search).has("sound")) { soundOn(true); setSound(true); } }, []);
   useEffect(() => {
     if (!sound) return;
-    let id;
-    import("./ride/sound").then(({ soundFrame }) => { id = setInterval(() => soundFrame(state.current), 80); });
+    const id = setInterval(() => soundFrame(state.current), 60);
     return () => clearInterval(id);
   }, [sound, state]);
   useEffect(() => {
@@ -76,7 +70,7 @@ export default function App({ reel = "" }) {
       <canvas ref={canvas} />
     </div>
   );
-  if (reel) return <Reel state={state} live={mode === "live"} shape={reel}>{scene}</Reel>;
+  if (reel) return <Reel state={state} live={mode === "live"} shape={reel} onTap={onReelTap}>{scene}</Reel>;
 
   const near = (list) => list.reduce((a, s) => (beat >= s.beat ? s : a), list[0]);
   const here = near(route), bars = beat === 0 ? Number(found) : near(stops).signal;
