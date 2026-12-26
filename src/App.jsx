@@ -3,6 +3,7 @@ import { horn, soundFrame, soundOn } from "./ride/sound";
 import { me, reels, shops, signs, start, stops } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
+import { goTo } from "./ui/goTo";
 import Next from "./ui/Next";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
@@ -11,15 +12,6 @@ import Shop from "./ui/Shop";
 const out = { target: "_blank", rel: "noopener noreferrer" };
 const LAST = stops[stops.length - 1].beat;
 const route = stops.filter((s) => s.nav);
-
-function goTo(id) {
-  const el = document.getElementById(id);
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (id === "top") scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
-  else el?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
-  history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`);
-}
-const jump = (id) => (e) => { e.preventDefault(); goTo(id); };
 
 /** The network, getting better the further the bus goes. */
 function Signal({ bars }) {
@@ -77,6 +69,7 @@ export default function App({ reel = "" }) {
 
   const near = (list) => list.reduce((a, s) => (beat >= s.beat ? s : a), list[0]);
   const here = near(route), bars = beat === 0 ? Number(found) : near(stops).signal;
+  const jump = (id) => (e) => { e.preventDefault(); goTo(id, mode === "live"); };
   const nextShop = () => setShopId(shops[(shops.findIndex((s) => s.id === shopId) + 1) % shops.length].id);
 
   const extras = {
