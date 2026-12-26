@@ -164,9 +164,9 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .route .drive i { position: absolute; inset: 0; background: #ff9d2e; transform-origin: left; animation: waiting linear both; }
 @keyframes waiting { from { transform: scaleX(0); } }
 .line { position: relative; flex: 1; display: flex; align-self: stretch; margin: 0 .5rem; }
-.line > li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-top: 6px; }
-.line > li + li .part::before { content: ""; position: absolute; left: 0; top: .1em; bottom: .3em; width: 2px; background: #6b5553; }
-.part { position: relative; padding-left: .55em; white-space: nowrap; font-size: .95rem; font-weight: 600; line-height: 1.15; text-decoration: none; color: #d9c9b4; }
+.line > li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.line > li + li .part::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 7px; width: 2px; background: #6b5553; }
+.part { position: relative; align-self: start; display: grid; align-items: center; min-height: 25px; padding-left: .55em; white-space: nowrap; font-size: .95rem; font-weight: 600; line-height: 1.15; text-decoration: none; color: #d9c9b4; }
 .line > li:first-child .part { padding-left: 0; }
 .on > .part, .part:hover { color: var(--yellow); }
 .line ol { display: flex; position: relative; height: 26px; }
@@ -175,9 +175,9 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .line ol a { position: relative; width: 100%; max-width: 44px; height: 26px; display: grid; place-items: center; }
 .line ol a::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #1b1012; box-shadow: 0 0 0 3px #fff5df; }
 .line ol a:hover::before, .line ol a[aria-current]::before { box-shadow: 0 0 0 3px var(--yellow); background: var(--yellow); }
-.line ol a span { position: absolute; bottom: calc(100% + 30px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #1b1012; color: #fff5df; border: 2px solid var(--yellow); border-radius: 5px; padding: .45rem .7rem .3rem; font-size: 1rem; font-weight: 700; line-height: 1.15; opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; }
+.line ol a span { position: absolute; bottom: calc(100% + 30px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #1b1012; color: #fff5df; border: 2px solid var(--yellow); border-radius: 5px; padding: .45rem .7rem .3rem; font-size: 1rem; font-weight: 700; line-height: 1.15; opacity: 0; transition: opacity .15s; pointer-events: none; }
 .line ol a small { display: block; font-size: .92rem; font-weight: 500; }
-.line ol a:hover span, .line ol a:focus-visible span { opacity: 1; visibility: visible; }
+.line ol a:hover span, .line ol a:focus-visible span { opacity: 1; }
 .line > li:last-of-type ol a span { left: auto; right: 0; transform: none; }
 .line > li:first-child ol a span { left: 0; transform: none; }
 .busdot { position: absolute; left: calc(var(--one) / 2 + var(--ride) * (100% - var(--one))); bottom: 9px; width: 34px; height: 20px; margin-left: -17px; background: var(--red); border: 3px solid #1b1012; outline: 2px solid #fff5df; border-radius: 5px 8px 3px 3px; pointer-events: none; }

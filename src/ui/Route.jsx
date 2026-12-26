@@ -35,12 +35,12 @@ export default function Route({ here, go, tour }) {
           ))}
           <i className="busdot" aria-hidden="true" />
         </ol>
-        <button className="here" onClick={() => setOpen(true)} aria-label={`Stop ${i + 1} of ${stops.length}, ${here.nav}. Show all stops`}>
+        <button className="here" onClick={() => setOpen(true)} title="Show all stops">
           <b>{here.nav}</b><span>{here.when || `Stop ${i + 1} of ${stops.length}`}</span>
           <i className="busdot" aria-hidden="true" />
         </button>
         {step(after, "Next")}
-        <button className="drive" onClick={tour.riding ? tour.stop : tour.start} disabled={!after && !tour.riding} aria-pressed={tour.riding}>
+        <button className="drive" onClick={tour.riding ? tour.stop : tour.start} disabled={!after && !tour.riding} aria-label={tour.riding ? "Pause" : "Drive me"} title={tour.riding ? undefined : "The bus drives by itself, and waits at every stop"}>
           {tour.pause > 0 && <i key={here.id} style={{ animationDuration: `${tour.pause}ms` }} aria-hidden="true" />}
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d={tour.riding ? "M5 4h3.4v12H5zM11.6 4H15v12h-3.4z" : "M6 3.6 16 10 6 16.4z"} /></svg>
           <span>{tour.riding ? "Pause" : "Drive me"}</span>

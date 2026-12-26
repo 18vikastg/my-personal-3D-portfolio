@@ -13,7 +13,7 @@ export default defineConfig({
   ],
   build: {
     target: "es2022",
-    chunkSizeWarningLimit: 700,
+    chunkSizeWarningLimit: 800,
     rollupOptions: { input: { main: "index.html", facts: "facts.html" } },
   },
 });
