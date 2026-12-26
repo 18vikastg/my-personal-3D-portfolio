@@ -68,6 +68,7 @@ export function halo(color, a, hole = [0, 0]) {
 
 /** The picture house. The camera goes in through the doors and into the screen. */
 export const CINEMA = 856;
+const WHITE = new THREE.Color("#fff");
 export function cinema(mats) {
   const g = new THREE.Group();
   const b = new Builder(111);
@@ -93,20 +94,21 @@ export function cinema(mats) {
   // doors folded back
   for (const s of [-1, 1]) b.box("#5b1a16", 0.16, 4.4, 1.9, s * 3.9, 0, 2.2);
 
-  // the hall behind
-  b.at(0, 0, -1.5);
-  b.box("#1c0508", 26, 0.1, 40, 0, 0, -21).box("#240609", 0.4, 14, 40, -13, 0, -21).box("#240609", 0.4, 14, 40, 13, 0, -21).box("#180407", 26, 0.4, 40, 0, 14, -21);
-  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) b.box("#5f0d16", 0.3, 12, 2.4, s * 12.7, 0.5, -6 - i * 6).ball("#ff7a4a", [0.12, 0.35, 0.3], s * 12.4, 5, -9 - i * 6, { glow: true });
+  g.add(b.build(mats, mats.facade));
+
+  // the hall behind, in a paint of its own: the film lights it
+  const room = new Builder(112), paint = mats.patch(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), { bright: 0.3 });
+  room.roadside(CINEMA, -12).at(0, 0, -1.5);
+  room.box("#1c0508", 26, 0.1, 40, 0, 0, -21).box("#240609", 0.4, 14, 40, -13, 0, -21).box("#240609", 0.4, 14, 40, 13, 0, -21).box("#180407", 26, 0.4, 40, 0, 14, -21);
+  for (let i = 0; i < 6; i++) for (const s of [-1, 1]) room.box("#5f0d16", 0.3, 12, 2.4, s * 12.7, 0.5, -6 - i * 6).ball("#ff7a4a", [0.12, 0.35, 0.3], s * 12.4, 5, -9 - i * 6, { glow: true });
   for (let row = 0; row < 9; row++) for (let i = 0; i < 16; i++) {
     const x = (i - 7.5) * 1.25 + (i < 8 ? -1.1 : 1.1), z = -9 - row * 2.3;
-    b.box("#7d1219", 0.98, 1.2, 0.26, x, 0.3, z).box("#5f0d16", 0.98, 0.3, 0.8, x, 0.45, z - 0.4);
-    if ((i * 7 + row * 5) % 6 === 0) b.ball("#120306", [0.26, 0.3, 0.26], x, 1.8, z - 0.1);
+    room.box("#7d1219", 0.98, 1.2, 0.26, x, 0.3, z).box("#5f0d16", 0.98, 0.3, 0.8, x, 0.45, z - 0.4);
+    if ((i * 7 + row * 5) % 6 === 0) room.ball("#120306", [0.26, 0.3, 0.26], x, 1.8, z - 0.1);
   }
-  b.box("#0a0103", 25, 13, 0.3, 0, 0.5, -40.6);
-  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) b.box(k % 2 ? "#7d1219" : "#5f0d16", 0.6, 12.4, 0.6, s * (10 + k * 0.52), 0.4, -39.8 + (k % 2) * 0.25);
-  b.end();
-  b.end();
-  g.add(b.build(mats, mats.facade));
+  room.box("#0a0103", 25, 13, 0.3, 0, 0.5, -40.6);
+  for (const s of [-1, 1]) for (let k = 0; k < 6; k++) room.box(k % 2 ? "#7d1219" : "#5f0d16", 0.6, 12.4, 0.6, s * (10 + k * 0.52), 0.4, -39.8 + (k % 2) * 0.25);
+  g.add(room.build(mats, paint));
 
   const top = sign(6.6, 4.6, (c, w, h) => {
     c.fillStyle = "#b3222b"; c.fillRect(0, 0, w, h);
@@ -153,6 +155,7 @@ export function cinema(mats) {
       beam.visible = spill.visible = beat > STOP.films + 0.2 && beat < STOP.film + 0.8;
       // the film is fetched on the way there, and starts as you walk in
       if (!still && !reel) show.update(dt, beat > STOP.films - 0.6, beat > STOP.films + 0.5 && beat < STOP.film + 0.9);
+      paint.color.copy(show.light).multiplyScalar(1.6).addScalar(0.25).lerp(WHITE, 1 - show.film.value);
     },
     leave: show.stop,
   };
@@ -161,6 +164,7 @@ export function cinema(mats) {
 /**
  * What is on the cinema's screen: the poster, and once you are inside, the film.
  *   light  what it throws into the hall. While the film runs, that follows the film
+ *   film   how much of the film there is: from 0, the poster, to 1
  */
 function projector({ poster, film, light = "#e01a20" }, width, height) {
   const u = { m: { value: null }, f: { value: null }, mPart: { value: new THREE.Vector2(1, 1) }, fPart: { value: new THREE.Vector2(1, 1) }, k: { value: 0 }, uTime: U.uTime };
@@ -201,7 +205,7 @@ function projector({ poster, film, light = "#e01a20" }, width, height) {
     seen.setRGB(...sum).multiplyScalar(Math.min(1, 1.7 * Math.sqrt(top)) / top);
   };
   return {
-    screen, poster: picture, light: now,
+    screen, poster: picture, light: now, film: u.k,
     /** `near`: time to get the film. `on`: time to show it, from the start. */
     update(dt, near, on) {
       reel.run(near, on, true);
