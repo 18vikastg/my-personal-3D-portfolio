@@ -77,7 +77,7 @@ export default function Next({ company, setCompany }) {
       {!writing && (
         <ul className="links">
           <li><a href={`mailto:${me.email}`}>{me.email}</a></li>
-          {me.links.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
+          {[...me.links, ...(me.code ? [["Site code", me.code]] : [])].map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
         </ul>
       )}
     </div>

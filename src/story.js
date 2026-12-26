@@ -28,6 +28,8 @@ export const me = {
     ["Instagram", "https://www.instagram.com/toolazy.tobuild/"],
     ["X", "https://x.com/vikastg263399"],
   ],
+  // Where people can get this site and make it their own. "" hides the link.
+  code: "https://github.com/18vikastg/my-personal-3D-portfolio",
 };
 
 /** What search engines, browser tabs and shared links say. */
@@ -54,7 +56,8 @@ export const signs = {
   stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer" },
   plant: "Nothing moves until it is signed",
   hoarding: { big: ["Best", "Paper"], small: "SYNERGY 2026", number: "0.693", caption: "recall, from 0.495" },
-  cinema: { name: ["SILENT", "STORIES"], showing: "NOW SHOWING   ANTARDRISHTI   AN INNER JOURNEY", poster: "/silent-stories/antardrishti-poster.webp" },
+  // `film` plays on the screen inside, without sound. Put a small MP4 in public/film and write "/film/name.mp4"; while it is "", the screen shows the middle of the poster.
+  cinema: { name: ["SILENT", "STORIES"], showing: "NOW SHOWING   ANTARDRISHTI   AN INNER JOURNEY", poster: "/silent-stories/antardrishti-poster.webp", film: "", light: "#e01a20" },
   next: { local: "ಮುಂದಿನ ನಿಲ್ದಾಣ", name: "Next stop", empty: "You?" },
 };
 
