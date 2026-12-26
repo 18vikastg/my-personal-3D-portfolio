@@ -275,6 +275,15 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 }
 /* no room for the names of the short parts, except the one the bus is in */
 @media (max-width: 1240px) { .line > .one:not(.on) .part { visibility: hidden; } }
+/* and where the route has no room, the stop the bus is at, which opens the list of all of them */
+@media (max-width: 900px) {
+  .line, .route .all { display: none; }
+  .route .here { position: relative; display: grid; align-content: center; justify-items: start; gap: .16rem; flex: 1; min-width: 0; padding: .3rem .8rem .55rem; text-align: left; overflow: hidden; }
+  .here b { font-weight: 700; font-size: 1.05rem; line-height: 1.05; white-space: nowrap; }
+  .here > span { font-weight: 500; font-size: .92rem; line-height: 1.05; color: #e3d3bd; }
+  .here .busdot { left: calc(var(--ride) * 100%); bottom: 0; width: 100%; height: 3px; margin: 0; border: 0; outline: 0; border-radius: 0; transform: translateX(-100%); background: var(--yellow); }
+  .here .busdot::before { display: none; }
+}
 @media (max-width: 760px) {
   body { font-size: 1.0625rem; line-height: 1.4; }
   .hide-s { display: none !important; }
@@ -293,12 +302,6 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   .bar nav { gap: .4rem; }
   .bar button, .bar nav a { font-size: .95rem; padding-inline: .7rem; min-height: 44px; }
   .route { --h: 60px; padding-inline: .6rem; }
-  .line, .route .all { display: none; }
-  .route .here { position: relative; display: grid; align-content: center; justify-items: start; gap: .16rem; flex: 1; min-width: 0; padding: .3rem .8rem .55rem; text-align: left; overflow: hidden; }
-  .here b { font-weight: 700; font-size: 1.05rem; line-height: 1.05; white-space: nowrap; }
-  .here > span { font-weight: 500; font-size: .92rem; line-height: 1.05; color: #e3d3bd; }
-  .here .busdot { left: calc(var(--ride) * 100%); bottom: 0; width: 100%; height: 3px; margin: 0; border: 0; outline: 0; border-radius: 0; transform: translateX(-100%); background: var(--yellow); }
-  .here .busdot::before { display: none; }
   .route .drive { min-width: 48px; padding-inline: .7rem; }
   .route .drive span { display: none; }
   .times { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 12px 12px 0 0; }
