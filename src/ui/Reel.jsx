@@ -1,15 +1,23 @@
 import { useEffect, useState } from "react";
 import { captions } from "../story";
-import { REEL_END, reelBeat } from "./drive";
+import { REEL_END, REPAIR, reelBeat } from "./drive";
 
-/** The ride without the page. Any tap or key starts it again. */
-export default function Reel({ state, live }) {
+/**
+ * The ride without the page. Any tap or key starts it again.
+ * ?reel=1 fills the window, ?reel=9:16 keeps that shape in the middle of it.
+ */
+export default function Reel({ state, live, shape, children }) {
   const [time, setTime] = useState(0);
   useEffect(() => {
     const st = state.current;
     st.reel = true;
     st.lean = 0;
-    const at = (t) => { st.beat = reelBeat(t); setTime(t); };
+    const at = (t) => {
+      st.beat = reelBeat(t);
+      const step = REPAIR.findLast(([from]) => t >= from)?.[1] || 0;
+      if (step !== (st.fix?.step || 0)) st.fix = step ? { step } : null;
+      setTime(t);
+    };
     if (new URLSearchParams(location.search).has("hold")) { window.reelAt = at; return; }
     if (!live) return;
     let raf, start = performance.now() + 500;
@@ -22,10 +30,12 @@ export default function Reel({ state, live }) {
   }, [live, state]);
   const line = captions.find(([a, b]) => time >= a && time <= b);
   const k = line ? Math.min(1, (time - line[0]) / 0.35, line[1] === REEL_END ? 1 : (line[1] - time) / 0.3) : 0;
+  const [w, h] = /^\d+:\d+$/.test(shape) ? shape.split(":").map(Number) : [];
   return (
-    <div className="reel">
+    <div className="reel" style={w && h ? { width: `min(100vw, ${(100 * w) / h}vh)`, height: `min(100vh, ${(100 * h) / w}vw)` } : undefined}>
+      {children}
       {line && (
-        <div style={{ opacity: k, transform: `translateY(${(1 - k) * 24}px)` }}>
+        <div className="caption" style={{ opacity: k, transform: `translateY(${(1 - k) * 24}px)` }}>
           <p className="big">{line[2]}</p>
           <p className="small">{line[3]}</p>
         </div>

@@ -29,6 +29,7 @@ const NEAR_LAYER = 1;
  *   fix      set while the visitor repairs the phone on the table
  *   signed   set when the visitor signs the batch
  *   horn     1 at the moment the horn sounds, fading to 0
+ *   reel     no words to make room for, so everything comes closer
  *   hold     no clock of its own: every frame is asked for with frame(dt)
  *   still    the picture after everything has settled, for tools/stills.mjs
  */
@@ -37,6 +38,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !tier.print, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(state.hold) });
   renderer.shadowMap.enabled = tier.shadow > 0;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.info.autoReset = false;
 
   await Promise.all([
     document.fonts.load('800 40px "Anek"'), document.fonts.load('600 40px "Anek"'),
@@ -129,7 +131,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     cam.position.addScaledVector(right, mouse.sx * play);
     cam.position.y += -mouse.sy * play * 0.45 + Math.sin(t * 0.6) * 0.05;
     cam.lookAt(shot.look);
-    return tall ? shot.fov * (shot.inside ? 1.1 : 1.32) : shot.fov;
+    return tall ? shot.fov * (shot.inside ? 1.1 : state.reel ? 1.14 : 1.32) : shot.fov;
   }
   /** The sky and the rain go wherever the camera is; the sun lights what it looks at. */
   function surround(cam, focus) {
@@ -142,6 +144,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   function frame(dt) {
     t += dt;
     count++;
+    renderer.info.reset();
     const target = state.beat;
     beat = state.snap ? target : beat + (target - beat) * (1 - Math.exp(-dt * 5.5));
     if (Math.abs(target - beat) < 0.0004) beat = target;
@@ -196,7 +199,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       const sig = hero.update(t, dt, { mx: mouse.x, my: mouse.y, moved: mouse.moved && !state.reel, dive: shot.dive, found: found || state.still });
       if (!found && sig > 0.7) { found = true; onSignal?.(); }
       // 1. the village, as small as the phone's screen
-      if (count % (tier.print ? 1 : 3) === 0 || dt === 0) {
+      if (count % tier.lcd === 0 || dt === 0) {
         phoneCamera.position.copy(camera.position);
         phoneCamera.quaternion.copy(camera.quaternion);
         const half = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.max(1, aspect / lcdAspect);
@@ -218,8 +221,8 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
 
     camera.fov = fov;
     // slide the picture away from the words: aside on wide screens, up on phones (down at the start, where the words are on top)
-    if (tall) camera.setViewOffset(w, h, 0, h * (holding ? -sink(aspect) : 0.235) * lean, w, h);
-    else camera.setViewOffset(w, h, -shot.side * w * 0.2 * lean, 0, w, h);
+    if (tall) camera.setViewOffset(w, h, 0, h * (state.reel ? (holding ? -0.13 * shot.ease : 0) : (holding ? -sink(aspect) : 0.235) * lean), w, h);
+    else camera.setViewOffset(w, h, -w * (state.reel ? (holding ? 0.1 * shot.ease : 0) : shot.side * 0.2 * lean), 0, w, h);
     camera.updateProjectionMatrix();
     dir.copy(shot.look).sub(shot.cam);
     const focus = holding ? hero.rig.position.clone() : shot.inside ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
@@ -240,7 +243,6 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
-    state.onFade?.(print ? 0 : shot.fade);
   }
 
   // If frames stay slow, spend less: resolution, then shadows and ink, then stop
@@ -305,6 +307,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       if (p !== hover) { hover = p; document.documentElement.classList.toggle("over-shop", Boolean(p)); }
     },
     tap(x, y) { const p = pick(x, y); if (p) onShop?.(p); },
+    /** What the last frame cost, shadows included. */
     info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
   };
 }

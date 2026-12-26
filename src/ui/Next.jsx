@@ -62,7 +62,7 @@ export default function Next({ company, setCompany }) {
           </label>
           <label className="wide">
             Message
-            <textarea name="message" value={form.message} onChange={set} required rows={3} />
+            <textarea name="message" value={form.message} onChange={set} required rows={2} />
           </label>
           <div className="wide row">
             <button className="btn" disabled={status === "sending"}>{status === "sending" ? "Sending…" : "Send message"}</button>
@@ -74,10 +74,12 @@ export default function Next({ company, setCompany }) {
         {status === "sent" && "Message sent. I’ll write back to your email."}
         {status === "error" && `That didn’t go through. Please write to ${me.email} instead.`}
       </p>
-      <ul className="links">
-        <li><a href={`mailto:${me.email}`}>{me.email}</a></li>
-        {me.links.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
-      </ul>
+      {!writing && (
+        <ul className="links">
+          <li><a href={`mailto:${me.email}`}>{me.email}</a></li>
+          {me.links.map(([name, url]) => <li key={url}><a href={url} target="_blank" rel="noopener noreferrer">{name}</a></li>)}
+        </ul>
+      )}
     </div>
   );
 }

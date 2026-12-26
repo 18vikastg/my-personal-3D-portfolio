@@ -159,17 +159,25 @@ main { position: relative; z-index: 2; }
 .close { position: absolute; right: 1rem; top: 1rem; width: 46px; height: 46px; border-radius: 6px; border: 0; background: #ffd15c; display: grid; place-items: center; }
 .close svg { width: 22px; stroke: #14204a; stroke-width: 2.6; fill: none; }
 .shop-body { padding: 1.4rem clamp(1.25rem, 4vw, 2.2rem) 2rem; --btn: #ffd15c; --btnfg: #14204a; }
-.shop img, .shop video { width: 100%; height: auto; border-radius: 5px; margin-bottom: 1.3rem; }
+.shop img, .shop video { width: 100%; height: auto; max-height: 40svh; object-fit: cover; object-position: top; border-radius: 5px; margin-bottom: 1.3rem; }
+.shop video { object-position: center; }
 .shop dt { font-weight: 700; color: #ffd15c; }
 .shop dd { margin-bottom: .9rem; max-width: 62ch; }
 .shop .row { margin-top: 1.2rem; }
 
 /* Reel */
-.reeling, .reeling body { overflow: hidden; height: 100%; }
-.reel { position: fixed; inset: 0; z-index: 5; pointer-events: none; text-align: center; color: #fff5df; }
-.reel > div { position: absolute; left: 0; right: 0; top: 13%; padding: 0 5vw; }
-.reel .big { display: inline-block; background: var(--red); font-weight: 800; font-stretch: 120%; font-size: clamp(2.2rem, 7.6vmin, 6rem); line-height: 1; letter-spacing: -.02em; padding: .2em .38em .08em; border-radius: .12em; box-shadow: inset 0 0 0 .05em var(--red), inset 0 0 0 .085em #ffcf3a; }
-.reel .small { width: fit-content; margin: .5rem auto 0; background: #1b1012; font-weight: 600; font-size: clamp(1.1rem, 3.4vmin, 2.4rem); line-height: 1.1; padding: .45em .7em .3em; border-radius: .2em; }
+.reeling, .reeling body { overflow: hidden; height: 100%; background: #14100f; }
+.reel { position: fixed; inset: 0; margin: auto; overflow: hidden; container-type: size; color: #fff5df; }
+.reel .scene { position: absolute; height: 100%; }
+.caption { position: absolute; left: 5%; bottom: 9%; text-align: left; }
+.caption .big { width: fit-content; white-space: nowrap; background: var(--red); font-weight: 800; font-stretch: 120%; font-size: 9cqh; line-height: 1; letter-spacing: -.02em; padding: .2em .38em .08em; border-radius: .12em; box-shadow: inset 0 0 0 .05em var(--red), inset 0 0 0 .085em #ffcf3a; }
+.caption .small { width: fit-content; margin-top: .5em; background: #1b1012; font-weight: 600; font-size: 4.1cqh; line-height: 1.1; padding: .45em .7em .3em; border-radius: .2em; }
+/* upright: at the top, clear of the buttons that Reels and Shorts put at the bottom */
+@container (max-aspect-ratio: 1/1) {
+  .caption { inset: 12% 0 auto; }
+  .caption .big { margin-inline: auto; font-size: 9.4cqw; }
+  .caption .small { margin-inline: auto; font-size: 4.6cqw; }
+}
 
 /* Upright screens: the picture on top, the words below it */
 @media (max-aspect-ratio: 1/1) {

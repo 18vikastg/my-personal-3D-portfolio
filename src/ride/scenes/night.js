@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, fitText, person, rng, road, sign } from "../kit";
-import { plants, scatter } from "../land";
+import { plants, scatter, wood } from "../land";
 import { U } from "../look";
 import { signs } from "../../story";
 
@@ -75,7 +75,8 @@ export function cinema(mats) {
   b.box("#b3222b", 7, 5.5, 2.6, 0, 13, 0).box(CR, 7.6, 0.4, 3, 0, 18.4, 0);
   for (const s of [-1, 1]) { b.box("#5f0d16", 6, 0.5, 3.4, s * 11.9, 13, 0); for (let k = 0; k < 3; k++) b.box("#ffd27a", 1.1, 1.8, 0.1, s * (10 + k * 1.9), 8.8, 1.5, { glow: true, jitter: 0 }); }
   // canopy
-  b.box("#3a0a12", 17, 0.9, 4.6, 0, 4.6, 3.4).box("#ffe39a", 16.4, 0.08, 4.2, 0, 4.54, 3.4, { glow: true, jitter: 0 });
+  b.box("#3a0a12", 17, 0.9, 4.6, 0, 4.6, 3.4).box("#5b2413", 16.4, 0.08, 4.2, 0, 4.54, 3.4, { glow: true, jitter: 0 });
+  for (let i = 0; i < 15; i++) for (let k = 0; k < 4; k++) b.ball("#ffe39a", 0.13, -7.7 + i * 1.1, 4.5, 1.9 + k, { glow: true });
   for (let i = 0; i < 34; i++) b.ball(i % 2 ? "#fff3c8" : "#ff9a5a", 0.13, -8.4 + i * 0.51, 4.72, 5.75, { glow: true });
   for (let i = 0; i < 34; i++) b.ball(i % 2 ? "#ff9a5a" : "#fff3c8", 0.13, -8.4 + i * 0.51, 5.4, 5.75, { glow: true });
   // ticket window and queue
@@ -171,7 +172,7 @@ export function morning(mats) {
   for (let i = 0; i < 50; i++) { const s = r() < 0.5 ? -1 : 1; coco.push({ x: 970 + r() * 330, d: s * (11 + r() * 32), s: 0.85 + r() * 0.5, r: r() * 6 }); }
   for (let i = 0; i < 640; i++) { const s = r() < 0.5 ? -1 : 1; tufts.push({ x: 965 + r() * 300, d: s * (5.6 + r() * 20), s: 0.6 + r() * 0.8, r: r() * 6 }); }
   for (let i = 0; i < 22; i++) { const s = r() < 0.5 ? -1 : 1; pink.push({ x: 1030 + r() * 200, d: s * (11 + r() * 16), s: 0.8 + r() * 0.35, r: r() * 6 }); }
-  g.add(scatter(plants.forest(8, "#57893f", "#83a849"), mats.lit, trees), scatter(plants.coconut(), mats.leaf, coco, 0.1), scatter(plants.tuft("#7fa045", "#d9b54a"), mats.leaf, tufts, 0.2, false), scatter(plants.trumpet(), mats.lit, pink, 0.08));
+  g.add(wood(mats.lit, trees, 8, "#57893f", "#83a849"), scatter(plants.coconut(), mats.leaf, coco, 0.1), scatter(plants.tuft("#7fa045", "#d9b54a"), mats.leaf, tufts, 0.2, false), scatter(plants.trumpet(), mats.lit, pink, 0.08));
 
   const b = new Builder(121);
   b.roadside(GANTRY, 0, 0, 0);
@@ -194,8 +195,9 @@ export function morning(mats) {
     fitText(c, signs.next.name, w * 0.38, h * 0.2, { stretch: "normal", weight: 600 });
     c.fillText(signs.next.name, w * (signs.next.local ? 0.93 : 0.5), h * 0.23);
     c.textAlign = "center";
-    if (name) { c.fillStyle = "#ffd83d"; fitText(c, name, w * 0.86, h * 0.5); c.fillText(name, w / 2, h * 0.64); }
-    else { c.fillStyle = "#ffd83d"; c.fillRect(w * 0.1, h * 0.79, w * 0.8, h * 0.022); }
+    c.fillStyle = "#ffd83d";
+    fitText(c, name || signs.next.empty, w * 0.86, h * 0.5);
+    c.fillText(name || signs.next.empty, w / 2, h * 0.64);
   };
   const sg = sign(12.8, 4.6, draw, 1536);
   const m = new THREE.Mesh(sg.geo, mats.signMat(sg.tex, true));

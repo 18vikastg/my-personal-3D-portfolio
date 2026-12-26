@@ -44,7 +44,7 @@ export const start = {
   go: "Get on the bus",
   phone: { none: "NO NETWORK", some: "1 BAR!", then: "SCROLL DOWN", name: "VIKAS T G" },
   // only on the plain page, after the job
-  facts: "I built the first version of Pivot MES, which 3,000+ people now use in medicine plants. I’m open to relocating, and Germany is high on my list.",
+  facts: "I built the first version of Pivot MES, which 3,000+ people now use in pharmaceutical plants. I’m open to relocating, and Germany is high on my list.",
 };
 
 /** What the shops, the stall, the hoarding, the cinema and the milestones say. */
@@ -55,7 +55,7 @@ export const signs = {
   plant: "Nothing moves until it is signed",
   hoarding: { big: ["Best", "Paper"], small: "SYNERGY 2026", number: "0.693", caption: "recall, from 0.495" },
   cinema: { name: ["SILENT", "STORIES"], showing: "NOW SHOWING   ANTARDRISHTI   AN INNER JOURNEY", poster: "/silent-stories/antardrishti-poster.webp" },
-  next: { local: "ಮುಂದಿನ ನಿಲ್ದಾಣ", name: "Next stop" },
+  next: { local: "ಮುಂದಿನ ನಿಲ್ದಾಣ", name: "Next stop", empty: "You?" },
 };
 
 /**
@@ -239,18 +239,19 @@ export const reels = [
 ];
 
 /**
- * The words on the reel (?reel=1), as [from, to, big line, small line] in
- * seconds. src/ui/drive.js says where the bus is at each second.
+ * The words on the reel (?reel=1 or ?reel=9:16), as [from, to, big line, small
+ * line] in seconds. Up to 15 letters fit on the big line. src/ui/drive.js says
+ * where the bus is at each second.
  */
 export const captions = [
-  [0.4, 3.4, "No network", "Growing up in a village of 400"],
-  [7.6, 10.2, "Home", "Talkalkoppa, Karnataka"],
-  [10.6, 12.8, "Phone not working?", "Ask Vikas"],
-  [14.6, 17.4, "Then, Bengaluru", "Seven things I built"],
-  [17.8, 19.6, "Lazy Engineer", "@toolazy.tobuild"],
-  [20.2, 22.4, "3,000+ people", "work on software I built"],
-  [22.9, 24.8, "Best paper", "SYNERGY 2026"],
-  [25.2, 27.2, "Silent Stories", "I make films too"],
+  [0.3, 3.1, "No network", "Growing up in a village of 400"],
+  [7.3, 9.6, "Home", "Talkalkoppa, Karnataka"],
+  [10.1, 13.2, "Phone broken?", "Ask Vikas"],
+  [15.2, 18, "Then, Bengaluru", "Seven things I built"],
+  [18.5, 20.1, "Too lazy", "to do anything twice"],
+  [20.7, 22.6, "3,000+ people", "work on software I built"],
+  [23.2, 24.9, "Best paper", "SYNERGY 2026"],
+  [25.2, 27.2, "Also, films", "I write and direct them"],
   [28.6, 31, "Next stop?", "vikastg.vercel.app"],
 ];
 

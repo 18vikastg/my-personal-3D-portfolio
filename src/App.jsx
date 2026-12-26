@@ -33,7 +33,7 @@ function Links({ links }) {
   return <div className="row">{links.map(([label, url], i) => <a key={url} className={i ? "btn ghost" : "btn"} href={url} {...out}>{label}</a>)}</div>;
 }
 
-export default function App({ reel = false }) {
+export default function App({ reel = "" }) {
   const [shopId, setShopId] = useState(null);
   const [company, setCompany] = useState("");
   const [sound, setSound] = useState(false);
@@ -71,12 +71,12 @@ export default function App({ reel = false }) {
   }, [toot]);
 
   const scene = (
-    <div className={`scene ${mode}`} aria-hidden="true">
+    <div className={mode === "live" ? "scene live" : "scene"} aria-hidden="true">
       <div className="still" key={beat} style={{ "--w": `url(/stills/${beat}-wide.webp)`, "--t": `url(/stills/${beat}-tall.webp)` }} />
       <canvas ref={canvas} />
     </div>
   );
-  if (reel) return <>{scene}<Reel state={state} live={mode === "live"} /></>;
+  if (reel) return <Reel state={state} live={mode === "live"} shape={reel}>{scene}</Reel>;
 
   const near = (list) => list.reduce((a, s) => (beat >= s.beat ? s : a), list[0]);
   const here = near(route), bars = beat === 0 ? Number(found) : near(stops).signal;
