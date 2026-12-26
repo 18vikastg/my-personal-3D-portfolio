@@ -1,0 +1,23 @@
+/** How much of the world a device gets. "off" shows the painted stills instead. */
+export function detectQuality() {
+  const q = new URLSearchParams(location.search).get("q");
+  if (["off", "low", "medium", "high"].includes(q)) return q;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
+  if (navigator.connection?.saveData) return "off";
+  try {
+    const c = document.createElement("canvas");
+    if (!c.getContext("webgl2")) return "off";
+  } catch {
+    return "off";
+  }
+  const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
+  if (mem <= 2 || cores <= 2) return "off";
+  if (matchMedia("(pointer: coarse)").matches) return mem <= 3 || cores <= 4 ? "low" : "medium";
+  return mem < 4 || cores < 4 ? "medium" : "high";
+}
+
+export const TIERS = {
+  high: { dpr: 1.75, shadow: 2048, print: true, samples: 4, rain: 900 },
+  medium: { dpr: 1.5, shadow: 1024, print: true, samples: 2, rain: 450 },
+  low: { dpr: 1.15, shadow: 0, print: false, samples: 0, rain: 220 },
+};
