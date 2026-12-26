@@ -1,0 +1,11 @@
+<!doctype html><title>Shots</title><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+  import "/src/fonts/fonts.css";
+  import { startRide } from "/src/ride/engine.js";
+  const q = new URLSearchParams(location.search);
+  const state = (window.state = { beat: 0, hold: true, still: true, snap: true, lean: +(q.get("lean") ?? 1), dpr: +(q.get("dpr") || 1) });
+  window.ride = await startRide(document.getElementById("c"), state, q.get("q") || "high", {});
+  window.go = (b, warm = 0) => { state.beat = b; state.snap = true; window.ride.frame(0); if (warm) window.ride.frame(warm); return window.ride.info(); };
+  window.ready = true;
+</script>
