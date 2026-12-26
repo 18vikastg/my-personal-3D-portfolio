@@ -96,7 +96,7 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .board.white { --bg: #f4f9fc; --fg: #10254a; --line: #2f77a8; --btn: #14408a; --btnfg: #fff; }
 .board.amber { --bg: #2a0c33; --line: #ffb52e; --btn: #ffb52e; --btnfg: #2a0c33; }
 .board.red { --bg: #8f1620; --line: #ffe9c2; --btn: #ffe9c2; --btnfg: #5f0d16; }
-.board.bare { background: none; text-align: center; width: min(100%, 44rem); margin-top: 54svh; }
+.board.bare { background: none; text-align: center; width: min(100%, 44rem); margin-top: 54svh; padding-bottom: 0; }
 .board.bare::before { display: none; }
 .board.bare h2 { font-weight: 300; font-stretch: 100%; font-size: clamp(2.2rem, 7vw, 5rem); letter-spacing: .12em; text-transform: uppercase; }
 .board.bare .row { justify-content: center; }
@@ -119,10 +119,10 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 
 /* The shops: on top of the board a big screen, with one project after the other and its
    name painted below it. Then a small signboard for every shop */
-.board.street { --pad: 1.9rem; --rest: 31rem; width: min(100%, 42vw, 40rem, max(24rem, (100svh - var(--rest)) * 1.78)); padding: 0 var(--pad) var(--pad); display: flex; flex-direction: column; container-type: inline-size; }
+.board.street { --pad: 1.9rem; --rest: 33rem; --least: 24rem; width: min(100%, 42vw, 40rem, max(var(--least), (100svh - var(--rest)) * 1.78)); padding: 0 var(--pad) var(--pad); display: flex; flex-direction: column; container-type: inline-size; }
 .board.street h2 { font-size: 1.4rem; font-size: clamp(1.2rem, 7cqw, 2.2rem); margin-bottom: .9rem; }
 .board.street > p { margin-bottom: 1rem; }
-@media (max-height: 780px) { .board.street { --rest: 28.4rem; } .board.street > p { display: none; } }
+@media (max-height: 780px) { .board.street > p { display: none; } }
 .screen { order: -1; z-index: 1; margin: 0 calc(-1 * var(--pad)) 1.35rem; }
 .film { display: block; width: 100%; padding: 6px 6px 0; border: 0; border-radius: 8px 8px 0 0; background: #17131c; color: #fff6e4; text-align: left; overflow: hidden; }
 .reel-in { display: block; position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; background: #0e0c14; }
@@ -322,6 +322,41 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   @media (max-height: 700px) { .board.street { margin-bottom: -1.6rem; } .shops button { min-height: 40px; } }
   .reels span, .board .fine { display: none; }
   .reels li { padding: .28rem 0; }
+}
+/* laptops with a low screen: all of the words still fit between the bars */
+@media (max-height: 780px) and (min-width: 761px) {
+  .board.street { --pad: 1.4rem; --rest: 28.4rem; }
+  .board.street h2 { font-size: 1.2rem; margin-bottom: .5rem; }
+  .screen { margin-bottom: .9rem; }
+  .film .name { padding: .7rem 1.1rem .5rem; }
+  .film .name b { font-size: 1.25rem; }
+  .shops { gap: .4rem; }
+  .shops button { min-height: 36px; padding: .4rem .7rem .25rem; font-size: 1rem; }
+}
+@media (max-height: 700px) and (min-width: 761px) {
+  .board { padding: 1.5rem 1.7rem 1.4rem; }
+  .board h2 { font-size: clamp(1.65rem, 2.9vw, 2.35rem); margin-bottom: .75rem; }
+  .board p + p, .board p + .row, .board p + .btn, .board p + ul, .board p + .batch, .board p + .repair, .board p + form { margin-top: .6rem; }
+  .board.street { --least: 22rem; }
+  .shops button { min-height: 33px; padding: .3rem .6rem .18rem; font-size: .95rem; }
+  .reels li { padding: .3rem 0; }
+  .reels { margin-bottom: .8rem; }
+}
+/* a phone held sideways */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  body { font-size: 1.0625rem; line-height: 1.36; }
+  .bar { padding-block: .55rem; }
+  .route { --h: 54px; }
+  .hero > div { padding: 3.4rem 0 3.6rem; }
+  .hero h1, .hero h1.long { font-size: 2.9rem; }
+  .hero .lead { max-width: 28ch; margin: .6rem 0 .35rem; font-size: 1.15rem; }
+  .hero .job { margin-bottom: .7rem; font-size: 1rem; }
+  .board { padding: 1.2rem 1.5rem 1.15rem; }
+  .board h2 { font-size: 1.65rem; margin-bottom: .55rem; }
+  .board p + p, .board p + .row, .board p + .btn, .board p + ul, .board p + .batch, .board p + .repair { margin-top: .55rem; }
+  .board .ticket { font-size: .95rem; }
+  .board.street { width: min(100%, 52vw, 21.5rem); }
+  .reels span, .board .fine { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stop { min-height: 115svh; }
