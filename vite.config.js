@@ -1,11 +1,15 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { head } from "./tools/head.js";
+import { crawlers, head } from "./tools/head.js";
 
 export default defineConfig({
   plugins: [
     react(),
-    { name: "head-from-story", transformIndexHtml: (html, { path }) => html.replace("<!--head-->", () => head(path)) },
+    {
+      name: "pages-from-story",
+      transformIndexHtml: (html, { path }) => html.replace("<!--head-->", () => head(path)),
+      generateBundle() { for (const [fileName, source] of Object.entries(crawlers())) this.emitFile({ type: "asset", fileName, source }); },
+    },
   ],
   build: {
     target: "es2022",
