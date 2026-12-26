@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { horn, soundFrame, soundOn } from "./ride/sound";
-import { me, reels, shops, signs, start, stops } from "./story";
+import { ROUTE, WAY } from "./ride/route";
+import { me, reels, shops, signs, start } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
 import { goTo } from "./ui/goTo";
 import Next from "./ui/Next";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
+import Route from "./ui/Route";
 import Shop from "./ui/Shop";
+import { near, stops } from "./ui/stops";
+import { useTour } from "./ui/useTour";
 
 const out = { target: "_blank", rel: "noopener noreferrer" };
-const LAST = stops[stops.length - 1].beat;
-const route = stops.filter((s) => s.nav);
 
 /** The network, getting better the further the bus goes. */
 function Signal({ bars }) {
@@ -32,6 +34,7 @@ export default function App({ reel = "" }) {
   const [sound, setSound] = useState(false);
   const [found, setFound] = useState(false);
   const { canvas, ride, state, mode, beat } = useRide({ reel, onShop: setShopId, onSignal: () => setFound(true) });
+  const tour = useTour(state), here = near(beat);
   const shop = useMemo(() => shops.find((s) => s.id === shopId) || null, [shopId]);
 
   useEffect(() => { setCompany(cleanCompany(new URLSearchParams(location.search).get("to"))); }, []);
@@ -54,23 +57,33 @@ export default function App({ reel = "" }) {
     const id = setInterval(() => soundFrame(state.current), 60);
     return () => clearInterval(id);
   }, [sound, state]);
+  const { stop: getOff, start: getOn } = tour;
+  const go = useCallback((id) => { getOff(); goTo(id, state.current); }, [getOff, state]);
   useEffect(() => {
-    const key = (e) => { if (e.key.toLowerCase() === "h" && !e.metaKey && !e.ctrlKey && !e.altKey && !/input|textarea/i.test(e.target.tagName)) toot(); };
+    // H honks, the arrow keys go one stop back or on
+    const key = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || /input|textarea|video/i.test(e.target.tagName) || document.querySelector("dialog[open]")) return;
+      if (e.key.toLowerCase() === "h") toot();
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], to = step && stops[stops.indexOf(here) + step];
+      if (to) { e.preventDefault(); go(to.id); }
+    };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
-  }, [toot]);
+  }, [toot, go, here]);
 
   const scene = (
     <div className={mode === "live" ? "scene live" : "scene"} aria-hidden="true">
-      <div className="still" key={beat} style={{ "--w": `url(/stills/${beat}-wide.webp)`, "--t": `url(/stills/${beat}-tall.webp)` }} />
+      <div className="still" key={beat} style={{ "--w": `url(/stills/${ROUTE[beat]}-wide.webp)`, "--t": `url(/stills/${ROUTE[beat]}-tall.webp)` }} />
       <canvas ref={canvas} />
     </div>
   );
   if (reel) return <Reel state={state} live={mode === "live"} shape={reel} onTap={onReelTap}>{scene}</Reel>;
 
-  const near = (list) => list.reduce((a, s) => (beat >= s.beat ? s : a), list[0]);
-  const here = near(route), bars = beat === 0 ? Number(found) : near(stops).signal;
-  const jump = (id) => (e) => { e.preventDefault(); goTo(id, mode === "live"); };
+  const bars = beat === 0 ? Number(found) : here.signal;
+  const board = (e) => {
+    e.preventDefault();
+    if (mode === "live" && !matchMedia("(prefers-reduced-motion: reduce)").matches) getOn(); else go(stops[1].id);
+  };
   const nextShop = () => setShopId(shops[(shops.findIndex((s) => s.id === shopId) + 1) % shops.length].id);
 
   const extras = {
@@ -95,7 +108,7 @@ export default function App({ reel = "" }) {
       <header className="bar">
         <a className="skip" href="/facts">Skip the ride and read the facts</a>
         <div className="who">
-          <a className="plate" href="#top" onClick={jump("top")} aria-label={`${me.plate}, back to the start`}>{me.plate}</a>
+          <a className="plate" href="#top" onClick={(e) => { e.preventDefault(); go("top"); }} aria-label={`${me.plate}, back to the start`}>{me.plate}</a>
           <Signal bars={bars} />
         </div>
         <nav aria-label="Quick links">
@@ -115,7 +128,7 @@ export default function App({ reel = "" }) {
             <p className="lead">{start.lead}</p>
             <p className="job">{start.job}</p>
             <div className="row">
-              <a className="btn" href={`#${stops[1].id}`} onClick={jump(stops[1].id)}>{start.go}</a>
+              <a className="btn" href={`#${stops[1].id}`} onClick={board}>{start.go}</a>
               <a className="btn ghost" href={me.resume}>Résumé</a>
             </div>
             {company && <p className="fornote">This bus is going to {company}.</p>}
@@ -123,8 +136,9 @@ export default function App({ reel = "" }) {
         </section>
 
         {stops.slice(1).map((s) => (
-          <section key={s.id} data-beat={s.beat} id={s.id} className={`stop ${s.side || "left"}`}>
+          <section key={s.id} data-beat={s.beat} id={s.id} className={`stop ${s.side || "left"}`} style={WAY[s.id]?.[1] ? { marginTop: `${WAY[s.id][1] * 100}svh` } : undefined}>
             <div className={`board ${s.board || ""}`}>
+              {s.when && <p className="ticket">{s.when}</p>}
               {/* without the 3D, the road sign in the picture can't change, so the words do */}
               <h2>{s.toy === "contact" && company && mode !== "live" ? `${signs.next.name}: ${company}` : s.title}</h2>
               {s.text.map((p) => <p key={p}>{p}</p>)}
@@ -137,16 +151,7 @@ export default function App({ reel = "" }) {
         ))}
       </main>
 
-      <nav className="route" aria-label="Stops">
-        <ol>
-          {route.map((s) => (
-            <li key={s.id} style={{ left: `${(s.beat / LAST) * 100}%` }}>
-              <a href={`#${s.id}`} onClick={jump(s.id)} aria-current={here.id === s.id ? "location" : undefined}><span>{s.nav}</span></a>
-            </li>
-          ))}
-        </ol>
-        <i className="busdot" aria-hidden="true" />
-      </nav>
+      <Route here={here} go={go} tour={tour} />
       <Shop shop={shop} onClose={() => setShopId(null)} onNext={nextShop} />
     </>
   );

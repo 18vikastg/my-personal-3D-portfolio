@@ -55,8 +55,10 @@ a { color: inherit; }
 .signal .on:nth-child(5) { height: 22px; }
 
 /* Stops */
-main { position: relative; z-index: 2; }
-.stop { min-height: 175svh; display: grid; align-items: center; padding: 6rem var(--gut); justify-items: start; }
+main { position: relative; z-index: 2; transition: opacity .22s; }
+/* while a lorry takes the ride to a stop far away */
+.passing main { opacity: 0; }
+.stop { min-height: 135svh; display: grid; align-items: center; padding: 6rem var(--gut); justify-items: start; }
 .stop.right { justify-items: end; }
 .stop.low { justify-items: center; align-items: center; }
 .hero { position: relative; color: #082b27; min-height: 233svh; align-items: start; padding-top: 0; }
@@ -103,6 +105,10 @@ main { position: relative; z-index: 2; }
 .btn:disabled { opacity: .6; }
 .hero .btn.ghost { background: rgb(255 245 223 / .5); }
 
+/* The year, on a bus ticket stuck to the board */
+.board .ticket { position: absolute; right: 1.5rem; top: -1.05rem; background: #fff2d3; color: #7a1c14; font-weight: 700; font-size: 1.02rem; line-height: 1; padding: .62rem 1rem .46rem; transform: rotate(2.2deg); font-variant-numeric: tabular-nums; -webkit-mask: radial-gradient(circle at 0 50%, #0000 .3rem, #000 .33rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 .3rem, #000 .33rem) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 50%, #0000 .3rem, #000 .33rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 .3rem, #000 .33rem) right / 51% 100% no-repeat; }
+.board.cream .ticket { background: #7a1c14; color: #fff2d3; }
+
 .board .note { font-weight: 600; }
 .repair { margin-top: .4rem; }
 .repair p { font-weight: 700; min-height: 2.9em; }
@@ -142,20 +148,59 @@ main { position: relative; z-index: 2; }
 .links { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; margin-top: .9rem; }
 .links a { text-underline-offset: .2em; display: inline-block; padding: .25rem 0; }
 
-/* The route, with the bus on it */
-.route { position: fixed; z-index: 15; left: var(--gut); right: var(--gut); bottom: 1.6rem; height: 4px; background: #fff5df; border-radius: 4px; box-shadow: 0 0 0 3px #1b1012; }
-.route ol { position: absolute; inset: 0; }
-.route li { position: absolute; top: 50%; }
-.route a { position: absolute; width: 34px; height: 34px; margin: -17px; display: grid; place-items: center; text-decoration: none; }
-.route a::before { content: ""; width: 13px; height: 13px; border-radius: 50%; background: #fff5df; border: 3px solid #1b1012; }
-.route a:hover::before, .route a[aria-current]::before { background: var(--yellow); }
-.route a span { position: absolute; bottom: 31px; white-space: nowrap; font-size: .95rem; font-weight: 600; line-height: 1; background: #1b1012; color: #fff5df; padding: .35rem .5rem .22rem; border-radius: 4px; opacity: 0; transition: opacity .15s; pointer-events: none; }
-.route a:hover span, .route a:focus-visible span, .route a[aria-current] span { opacity: 1; }
-.route li:first-child span { left: 0; }
-.route li:last-child span { right: 0; }
-.route .now { display: none; }
-.busdot { position: absolute; left: calc(var(--ride) * 100%); top: -11px; width: 34px; height: 20px; margin-left: -17px; background: var(--red); border: 3px solid #1b1012; border-radius: 5px 8px 3px 3px; pointer-events: none; }
+/* The route, with the bus on it: always there, along the bottom.
+   Not quite opaque: Chrome can cut the wrong end off a canvas behind a solid bar. */
+.route { --h: 64px; position: fixed; z-index: 15; inset: auto 0 0; height: calc(var(--h) + env(safe-area-inset-bottom)); padding: 0 var(--gut) env(safe-area-inset-bottom); display: flex; align-items: center; gap: .5rem; background: rgb(27 16 18 / .97); color: #fff5df; border-top: 3px solid var(--yellow); }
+.route button { border: 0; border-radius: 6px; background: #3a2a2c; color: #fff5df; height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font-weight: 600; font-size: 1rem; line-height: 1; padding: .2rem .85rem 0; flex: none; }
+.route button:hover { background: #54403f; }
+.route button:disabled { opacity: .35; cursor: default; }
+.route svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; margin-top: -.2rem; }
+.route .step { padding: 0; }
+.route .drive { position: relative; overflow: hidden; background: var(--yellow); color: #1b1012; min-width: 7.4rem; }
+.route .drive:hover { background: #ffd257; }
+.route .drive svg { fill: currentColor; stroke: none; }
+.route .drive > :not(i) { position: relative; }
+/* how long the bus still waits here */
+.route .drive i { position: absolute; inset: 0; background: #ff9d2e; transform-origin: left; animation: waiting linear both; }
+@keyframes waiting { from { transform: scaleX(0); } }
+.line { position: relative; flex: 1; display: flex; align-self: stretch; margin: 0 .5rem; }
+.line > li { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding-top: 6px; }
+.line > li + li .part::before { content: ""; position: absolute; left: 0; top: .1em; bottom: .3em; width: 2px; background: #6b5553; }
+.part { position: relative; padding-left: .55em; white-space: nowrap; font-size: .95rem; font-weight: 600; line-height: 1.15; text-decoration: none; color: #d9c9b4; }
+.line > li:first-child .part { padding-left: 0; }
+.on > .part, .part:hover { color: var(--yellow); }
+.line ol { display: flex; position: relative; height: 26px; }
+.line ol::before { content: ""; position: absolute; inset: 11px 0 auto; height: 3px; background: #8a7370; }
+.line ol li { flex: 1 1 0; display: grid; place-items: center; position: relative; }
+.line ol a { position: relative; width: 100%; max-width: 44px; height: 26px; display: grid; place-items: center; }
+.line ol a::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #1b1012; box-shadow: 0 0 0 3px #fff5df; }
+.line ol a:hover::before, .line ol a[aria-current]::before { box-shadow: 0 0 0 3px var(--yellow); background: var(--yellow); }
+.line ol a span { position: absolute; bottom: calc(100% + 30px); left: 50%; transform: translateX(-50%); white-space: nowrap; background: #1b1012; color: #fff5df; border: 2px solid var(--yellow); border-radius: 5px; padding: .45rem .7rem .3rem; font-size: 1rem; font-weight: 700; line-height: 1.15; opacity: 0; visibility: hidden; transition: opacity .15s; pointer-events: none; }
+.line ol a small { display: block; font-size: .92rem; font-weight: 500; }
+.line ol a:hover span, .line ol a:focus-visible span { opacity: 1; visibility: visible; }
+.line > li:last-of-type ol a span { left: auto; right: 0; transform: none; }
+.line > li:first-child ol a span { left: 0; transform: none; }
+.busdot { position: absolute; left: calc(var(--one) / 2 + var(--ride) * (100% - var(--one))); bottom: 9px; width: 34px; height: 20px; margin-left: -17px; background: var(--red); border: 3px solid #1b1012; outline: 2px solid #fff5df; border-radius: 5px 8px 3px 3px; pointer-events: none; }
 .busdot::before { content: ""; position: absolute; inset: 2px 3px 6px; background: #fff1d2; border-radius: 1px; }
+.route .here { display: none; }
+
+/* Every stop, with a picture of it */
+.times { border: 0; padding: 0; width: min(76rem, 100vw - 1.5rem); max-height: min(88svh, 62rem); background: #1b1012; color: #fff5df; border-radius: 10px; overflow: auto; }
+.times::backdrop { background: rgb(20 8 26 / .72); }
+.times > div { padding: 1.3rem clamp(1rem, 3vw, 2rem) 1.8rem; display: flex; flex-wrap: wrap; gap: 1.1rem 1.4rem; }
+.times header { flex: 1 0 100%; display: flex; justify-content: space-between; align-items: center; }
+.times header .close { position: static; }
+.times h2 { font-weight: 800; font-stretch: 122%; font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1; letter-spacing: -.02em; }
+.times section { flex: var(--n) 1 calc(var(--n) * 9.4rem); max-width: calc(var(--n) * 14.5rem); }
+.times h3 { margin: 0 0 .5rem; font-size: 1.05rem; font-weight: 700; line-height: 1.1; color: var(--yellow); border-bottom: 2px solid #54403f; padding-bottom: .3rem; }
+.times ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.6rem, 1fr)); gap: .7rem; }
+.times li a { display: block; text-decoration: none; line-height: 1.2; border-radius: 6px; }
+.times li img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 6px; border: 3px solid transparent; margin-bottom: .35rem; background: #3a2a2c; }
+.times li b, .times li span { display: block; }
+.times li span { color: #d9c9b4; font-size: .98rem; }
+.times li a:hover img { border-color: #fff5df; }
+.times li a[aria-current] img { border-color: var(--yellow); }
+.times li a[aria-current] b { color: var(--yellow); }
 
 /* A shop from the inside */
 .shop { border: 0; padding: 0; background: #14305f; color: #fff8e6; width: min(46rem, 100vw - 1.5rem); max-height: min(88svh, 60rem); border-radius: 10px; overflow: auto; }
@@ -189,13 +234,15 @@ main { position: relative; z-index: 2; }
 
 /* Upright screens: the picture on top, the words below it */
 @media (max-aspect-ratio: 1/1) {
-  .stop { align-items: end; padding-bottom: calc(42.5svh + 5rem); min-height: 185svh; }
+  .stop { align-items: end; padding-bottom: calc(17.5svh + 6rem); min-height: 135svh; }
   .hero { min-height: 233svh; align-items: start; padding-bottom: 0; }
   .hero::before { inset: 0 0 auto; height: 62svh; -webkit-mask-image: none; mask-image: none; background: linear-gradient(rgb(226 238 214 / .8), rgb(226 238 214 / .62) 60%, transparent); }
   .hero > div { justify-content: flex-start; padding-top: 5rem; }
   .stop.low { align-items: end; }
   .board.bare { margin-top: 0; }
 }
+/* no room for the names of the short parts, except the one the bus is in */
+@media (max-width: 1240px) { .line > .one:not(.on) .part { visibility: hidden; } }
 @media (max-width: 760px) {
   body { font-size: 1.0625rem; line-height: 1.4; }
   .hide-s { display: none !important; }
@@ -213,9 +260,20 @@ main { position: relative; z-index: 2; }
   .bar { padding-block: .7rem; }
   .bar nav { gap: .4rem; }
   .bar button, .bar nav a { font-size: .95rem; padding-inline: .7rem; min-height: 44px; }
-  .route { bottom: 1.1rem; }
-  .route a { width: 26px; height: 34px; margin: -17px -13px; }
-  .route a span { bottom: 28px; }
+  .route { --h: 60px; padding-inline: .6rem; }
+  .line, .route .all { display: none; }
+  .route .here { position: relative; display: grid; align-content: center; justify-items: start; gap: .16rem; flex: 1; min-width: 0; padding: .3rem .8rem .55rem; text-align: left; overflow: hidden; }
+  .here b { font-weight: 700; font-size: 1.05rem; line-height: 1.05; white-space: nowrap; }
+  .here > span { font-weight: 500; font-size: .92rem; line-height: 1.05; color: #e3d3bd; }
+  .here .busdot { left: calc(var(--ride) * 100%); bottom: 0; width: 100%; height: 3px; margin: 0; border: 0; outline: 0; border-radius: 0; transform: translateX(-100%); background: var(--yellow); }
+  .here .busdot::before { display: none; }
+  .route .drive { min-width: 48px; padding-inline: .7rem; }
+  .route .drive span { display: none; }
+  .times { width: 100vw; max-width: none; margin: auto 0 0; border-radius: 12px 12px 0 0; }
+  .times > div { padding: 1rem 1rem calc(1.4rem + env(safe-area-inset-bottom)); gap: 1rem; }
+  .times section { flex: 1 0 100%; max-width: none; }
+  .times ol { grid-template-columns: 1fr 1fr; gap: .7rem .6rem; }
+  .board .ticket { right: 1.1rem; font-size: .98rem; }
   .shops { gap: .45rem; }
   .shops button { padding: .5rem .6rem .35rem; min-height: 48px; }
   .shops b { font-size: 1.02rem; }
@@ -224,6 +282,7 @@ main { position: relative; z-index: 2; }
 }
 @media (prefers-reduced-motion: reduce) {
   .stop { min-height: 115svh; }
+  main, .route .drive i { animation: none; transition: none; }
   .still, .scene canvas { animation: none; transition: none; }
 }
 @media print { .scene, .bar, .route { display: none; } .stop { min-height: 0; padding: 1rem 0; } }

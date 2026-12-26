@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { stops } from "../story";
-
-const LAST_BEAT = stops[stops.length - 1].beat;
+import { beatNow, measure } from "./scroll";
+import { LAST } from "./stops";
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -22,41 +21,23 @@ export function useRide({ reel, onShop, onSignal }) {
 
   useEffect(() => {
     const st = state.current;
-    let dead = false, marks = [], tick = 0;
+    let dead = false, tick = 0;
     st.dead = false;
 
     const read = () => {
-      if (!marks.length || reel) return;
-      const y = scrollY + innerHeight / 2;
-      let b = 0;
-      if (y >= marks[marks.length - 1][1]) b = LAST_BEAT;
-      else for (let i = 0; i < marks.length - 1; i++) {
-        const [b0, y0] = marks[i], [b1, y1] = marks[i + 1];
-        if (y >= y0 && y < y1) {
-          const f = (y - y0) / (y1 - y0);
-          // linger at each stop, drive in between. The way into the phone is one long even move.
-          const linger = f * 0.3 + f * f * f * (f * (f * 6 - 15) + 10) * 0.7;
-          b = b0 + (b1 - b0) * (b0 === 0 ? f * 0.8 + linger * 0.2 : linger);
-        }
-      }
+      if (reel) return;
+      const b = beatNow();
       st.want = b;
       if (st.running) st.beat = b;
       const off = Math.abs(b - Math.round(b));
       st.lean = 1 - 0.75 * clamp((off - 0.12) / 0.3, 0, 1);
       setBeat(Math.round(b));
-      document.documentElement.style.setProperty("--ride", (b / LAST_BEAT).toFixed(4));
+      document.documentElement.style.setProperty("--ride", (b / LAST).toFixed(4));
     };
-    const measure = () => {
-      marks = [...document.querySelectorAll("[data-beat]")].map((el) => {
-        const r = el.getBoundingClientRect(), b = Number(el.dataset.beat);
-        // the ride starts with the first pixel of scroll
-        return [b, b === 0 ? innerHeight / 2 : r.top + scrollY + r.height / 2];
-      });
-      read();
-    };
+    const layout = () => { measure(); read(); };
     const onScroll = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; read(); }); };
-    measure();
-    const ro = new ResizeObserver(measure);
+    layout();
+    const ro = new ResizeObserver(layout);
     ro.observe(document.body);
     addEventListener("scroll", onScroll, { passive: true });
 
