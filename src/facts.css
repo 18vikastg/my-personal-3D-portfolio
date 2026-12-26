@@ -1,0 +1,26 @@
+html { background: #fff; }
+.facts { color: #17211d; max-width: 68rem; margin: auto; padding: 0 var(--gut) 5rem; --btn: #d3261f; --btnfg: #fff; }
+.facts header { padding: 1.5rem 0 2.4rem; border-bottom: 4px solid #17211d; }
+.facts .plate { display: inline-block; }
+.facts h1 { font-weight: 800; font-stretch: 125%; font-size: clamp(2.9rem, 10vw, 7rem); line-height: .86; letter-spacing: -.03em; margin: 2.4rem 0 1.2rem; color: #d3261f; }
+.facts .lead { font-size: clamp(1.2rem, 2.2vw, 1.55rem); line-height: 1.32; max-width: 46ch; margin-bottom: 1.3rem; }
+.facts section { display: grid; grid-template-columns: 11rem 1fr; gap: 0 2rem; padding: 2rem 0 .8rem; border-bottom: 1px solid #b9c4bd; }
+.facts h2 { font-size: 1.35rem; font-weight: 800; font-stretch: 112%; line-height: 1.2; grid-row: span 20; }
+.facts article { grid-column: 2; padding-bottom: 1.5rem; max-width: 44rem; }
+.facts h3 { font-size: 1.3rem; font-weight: 700; line-height: 1.2; margin: 0 0 .25rem; }
+.facts article ul { list-style: disc; padding-left: 1.1rem; }
+.facts article li { margin: .3rem 0; }
+.facts .when, .facts .with { color: #4d5c54; }
+.facts .with { margin-top: .35rem; }
+.facts .go { display: flex; gap: 1.2rem; margin-top: .3rem; }
+.facts .go a, .facts article a { color: #a3171c; font-weight: 600; text-underline-offset: .18em; }
+.facts dl div { display: grid; grid-template-columns: 8.5rem 1fr; padding: .25rem 0; }
+.facts dt { font-weight: 700; }
+.facts :focus-visible { outline-color: #14408a; box-shadow: none; }
+@media (max-width: 760px) {
+  .facts section { grid-template-columns: 1fr; }
+  .facts article { grid-column: 1; }
+  .facts h2 { margin-bottom: .9rem; color: #d3261f; }
+  .facts dl div { grid-template-columns: 1fr; }
+}
+@media print { .facts .plate, .facts .btn { display: none; } .facts { font-size: 10pt; } .facts section { padding: .6rem 0 0; } }
