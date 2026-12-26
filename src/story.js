@@ -57,7 +57,7 @@ export const signs = {
   milestone: { local: "ಬೆಂಗಳೂರು", name: "Bengaluru", year: "2022" },
   // The college: a number and the years on each landing, and what is written on the walls of the four floors and the roof
   college: {
-    name: "JSS Academy of Technical Education",
+    local: "ಜೆ ಎಸ್ ಎಸ್ ತಾಂತ್ರಿಕ ಶಿಕ್ಷಣ ಅಕಾಡೆಮಿ", name: "JSS Academy of Technical Education", walls: "#b9716e",
     years: [["2022 to 23", "1"], ["2023 to 24", "2"], ["2024 to 25", "3"], ["2025 to 26", "4"]],
     board: ["#include <stdio.h>", "int main() {", "   printf(\"hello, world\");", "}"],
     first: "First commit, September 2024",

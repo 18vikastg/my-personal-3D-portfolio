@@ -143,8 +143,8 @@ const PRISM = (() => {
   return g;
 })();
 
-/** A canvas picture used as a sign. draw(ctx, w, h) paints it. */
-export function sign(w, h, draw, px = 512) {
+/** A canvas picture used as a sign. draw(ctx, w, h) paints it. More `cuts` across let it be bent. */
+export function sign(w, h, draw, px = 512, cuts = 1) {
   const c = document.createElement("canvas");
   c.width = px;
   c.height = Math.round((px * h) / w);
@@ -158,7 +158,7 @@ export function sign(w, h, draw, px = 512) {
     tex.needsUpdate = true;
   };
   paint();
-  return { tex, paint, geo: new THREE.PlaneGeometry(w, h) };
+  return { tex, paint, geo: new THREE.PlaneGeometry(w, h, cuts, 1) };
 }
 
 /** Largest size of `text` that fits a width, in the sign painter's face. */

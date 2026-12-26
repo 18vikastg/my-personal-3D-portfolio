@@ -87,7 +87,7 @@ export function street(mats) {
 
   // The rest of the block, before and after the shops, and a second row behind
   const spare = shops.length < ROOM ? Array.from({ length: ROOM - shops.length }, (_, k) => [shopX(ROOM - 1 - k), 14]) : [];
-  for (const [x, w] of [[441, 13], [456, 14], [600, 15], ...spare]) building(b, x, -14.5, w, 11 + r() * 10, 10, WALLS[Math.floor(r() * 8)], r);
+  for (const [x, w] of [[456, 14], [600, 15], ...spare]) building(b, x, -14.5, w, 11 + r() * 10, 10, WALLS[Math.floor(r() * 8)], r);
   const back = new Builder(79);
   for (let x = 428; x < 640; x += 15) building(back, x, -46 - r() * 8, 13, 20 + r() * 20, 10, WALLS[Math.floor(r() * 8)], r, { lit: 0.4 });
   for (let x = 420; x < 900; x += 19) building(back, x, -84 - r() * 14, 16, 26 + r() * 34, 12, ["#8a7fb0", "#a98bb0", "#7f8fb8"][Math.floor(r() * 3)], r, { lit: 0.35 });

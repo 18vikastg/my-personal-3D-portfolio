@@ -8,6 +8,8 @@ import { building } from "./street";
 import { signs } from "../../story";
 
 const H = 3.7, FL = [0, 1, 2, 3, 4].map((i) => 0.4 + i * H), WALL = "#fff1d6", LEFT = -13, WELL = 7, RIGHT = 13, BACK = -9;
+/** The colour it is painted on the outside, and the same in the shade. */
+const ROSE = new THREE.Color(signs.college.walls), DEEP = ROSE.clone().multiplyScalar(0.62);
 /** Where the college stands on the road, and the height of its four floors and the roof. */
 export const CAMPUS = { x: 418, d: -11, floors: FL };
 const ROOMS = [
@@ -71,8 +73,8 @@ export function campus(mats) {
   const inner = new THREE.Group();
   inner.applyMatrix4(base);
   g.add(inner);
-  const hang = (w, h, x, y, z, draw, px = 512, glow = false) => {
-    const s = sign(w, h, draw, px), m = new THREE.Mesh(s.geo, glow ? mats.signMat(s.tex, true) : mats.board(s.tex));
+  const hang = (w, h, x, y, z, draw, px = 512, glow = false, cuts = 1) => {
+    const s = sign(w, h, draw, px, cuts), m = new THREE.Mesh(s.geo, glow ? mats.signMat(s.tex, true) : mats.board(s.tex));
     m.position.set(x, y, z);
     m.receiveShadow = !glow;
     inner.add(m);
@@ -104,7 +106,7 @@ export function campus(mats) {
   outside(o, r);
   o.end();
   for (const [x, d, w, h, c] of [[352, -88, 15, 22, "#a98bb0"], [368, -72, 14, 29, "#8a7fb0"], [384, -92, 16, 36, "#7f8fb8"], [396, -60, 13, 20, "#e9a0b4"], [411, -80, 15, 31, "#a98bb0"], [404, -48, 12, 15, "#f4dcae"], [424, -66, 13, 25, "#7f8fb8"], [336, -76, 13, 17, "#8a7fb0"]]) building(sky, x, d, w, h, 11, c, r, { lit: 0.4 });
-  out.add(o.build(mats, mats.facade), sky.build(mats, mats.facade, false), scatter(plants.forest(41, "#3f8a4a", "#5fa653"), mats.lit, [[400.5, -13, 0.95], [434.5, -20, 1.1], [397, -22, 1.2], [391, -15, 0.8]].map(([x, d, s], i) => ({ x, d, s, r: i })), 0.1));
+  out.add(o.build(mats, mats.facade), sky.build(mats, mats.facade, false), scatter(plants.forest(41, "#3f8a4a", "#5fa653"), mats.lit, [[398, -7.2, 0.5], [437, -7.4, 0.55], [385, -9, 0.8], [381, -17, 1.15]].map(([x, d, s], i) => ({ x, d, s, r: i })), 0.1));
   g.add(out);
   // and the tarmac in front, for when there is nothing else in the world
   const f = new Builder(404);
@@ -132,7 +134,7 @@ export function campus(mats) {
 /** Floors, walls and the stairs that join them, painted a colour for each year. */
 function shell(b, hang) {
   FL.forEach((y, i) => {
-    b.box(WALL, RIGHT - LEFT + 1, 0.42, 9.8, 0, y - 0.44, -4.6, { jitter: 0.01 }).box(["#c5432f", "#2c7a78", "#39457f", "#b4483a", "#c5432f"][i], RIGHT - LEFT + 1.02, 0.12, 0.06, 0, y - 0.28, 0.31);
+    b.box(WALL, RIGHT - LEFT + 1, 0.42, 9.8, 0, y - 0.44, -4.6, { jitter: 0.01 }).box(ROSE, RIGHT - LEFT + 1.14, 0.46, 0.12, 0, y - 0.46, 0.35, { jitter: 0.01 }).box("#ffe9d2", RIGHT - LEFT + 1.14, 0.06, 0.16, 0, y - 0.03, 0.36, { jitter: 0 });
     if (i === 4) return;
     const c = ROOMS[i], W = WELL - LEFT, tall = H - 0.42;
     b.box(c.floor, W, 0.03, 8.9, (LEFT + WELL) / 2, y - 0.02, -4.5, { jitter: 0.02 }).box("#b9654a", RIGHT - WELL, 0.03, 6.4, 10, y - 0.02, -3.2);
@@ -157,7 +159,7 @@ function shell(b, hang) {
       fitText(c2, when, w * 0.96, h * 0.2, { stretch: "normal", weight: 700 }); c2.fillText(when, w / 2, h * 0.11);
     }, 256);
   });
-  for (const x of [LEFT - 0.28, RIGHT + 0.28]) b.box(WALL, 0.55, FL[4] + 0.5, 9.8, x, 0, -4.6, { jitter: 0.01 });
+  for (const x of [LEFT - 0.28, RIGHT + 0.28]) b.box(ROSE, 0.57, FL[4] + 0.5, 9.9, x, 0, -4.55, { jitter: 0.01 });
 }
 
 function fan(b, mats, x, y, z) {
@@ -346,31 +348,42 @@ function twoLines(text) {
 /** The roof, May 2026: gowns, caps in the air, and the lights left up from the fest. */
 function rooftop(b, mats, inner, hang) {
   const y = FL[4], place = b.stack[b.stack.length - 1].clone(), yaw = road.yaw(CAMPUS.x);
-  b.box("#d08461", RIGHT - LEFT, 0.03, 9, 0, y - 0.02, -4.5, { jitter: 0.03 }).box(WALL, RIGHT - LEFT + 1, 1, 0.3, 0, y, BACK).box(WALL, 0.3, 1, 9, LEFT, y, -4.5).box(WALL, 0.3, 1, 9, RIGHT, y, -4.5);
+  b.box("#d08461", RIGHT - LEFT, 0.03, 9, 0, y - 0.02, -4.5, { jitter: 0.03 }).box(ROSE, RIGHT - LEFT + 1, 1, 0.3, 0, y, BACK).box(ROSE, 0.3, 1, 9, LEFT, y, -4.5).box(ROSE, 0.3, 1, 9, RIGHT, y, -4.5);
+  for (const [w, d, x, z] of [[RIGHT - LEFT + 1.2, 0.42, 0, BACK], [0.42, 9, LEFT, -4.5], [0.42, 9, RIGHT, -4.5]]) b.box("#ffe9d2", w, 0.1, d, x, y + 1, z, { jitter: 0 });
   // the room at the top of the stairs
-  b.box("#dc5a41", 5.4, 2.8, 4, 10, y, -4.7).box(WALL, 5.8, 0.24, 4.6, 10, y + 2.8, -4.6).box("#2a1c22", 1.15, 2.15, 0.08, 8.5, y, -2.68).box(WALL, 1.4, 0.12, 0.2, 8.5, y + 2.15, -2.65);
+  b.box(ROSE, 5.4, 2.8, 4, 10, y, -4.7).box("#ffe9d2", 5.8, 0.24, 4.6, 10, y + 2.8, -4.6).box("#2a1c22", 1.15, 2.15, 0.08, 8.5, y, -2.68).box(WALL, 1.4, 0.12, 0.2, 8.5, y + 2.15, -2.65);
   hang(3.2, 1.45, 10.95, y + 1.6, -2.62, (c, w, h) => {
     const G = c.createLinearGradient(0, 0, w, 0); G.addColorStop(0, "#ffc21f"); G.addColorStop(1, "#ff7f50"); c.fillStyle = G; c.fillRect(0, 0, w, h);
     c.fillStyle = "#43174f"; c.textAlign = "center"; c.textBaseline = "middle"; fitText(c, signs.college.fest, w * 0.88, h * 0.5); c.fillText(signs.college.fest, w / 2, h * 0.54);
   });
   b.cyl("#23242b", 0.95, 1.6, 11, y + 3.04, -5, { fine: true });
-  // the college's name, up on posts
-  const NAME = 6.6, name = twoLines(signs.college.name);
-  for (const x of [-1.7, 3.7]) b.box("#4a4f55", 0.16, 4.5, 0.16, x, y, -8.7);
-  b.box("#16304f", NAME + 0.3, 2, 0.16, 1, y + 2.75, -8.6);
-  hang(NAME, 1.78, 1, y + 3.75, -8.5, (c, w, h) => {
-    c.fillStyle = "#1c4f8c"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff1d6"; c.textAlign = "center"; c.textBaseline = "middle";
-    fitText(c, name.reduce((a, q) => (q.length > a.length ? q : a)), w * 0.92, h * (name.length > 1 ? 0.38 : 0.6));
-    name.forEach((q, i) => c.fillText(q, w / 2, h * (name.length > 1 ? 0.3 + i * 0.43 : 0.54)));
-  }, 1024);
+  // the college's name, on a curved board like the one on its front
+  const W = 7.9, TALL = 2.25, X = 1.7, { name, local } = signs.college, lines = local ? [local, name.toUpperCase()] : twoLines(name);
+  for (const x of [-2.4, 2.4]) b.box("#4a4f55", 0.16, 3.4, 0.16, X + x, y, -8.95);
+  const board = hang(W, TALL, X, y + 3.95, -8.5, (c, w, h) => {
+    c.fillStyle = `#${ROSE.getHexString()}`; c.fillRect(0, 0, w, h);
+    // the joints between the panels
+    c.fillStyle = "rgb(70 20 26 / .28)"; for (let k = 1; k < 9; k++) c.fillRect((w * k) / 9, 0, 3, h);
+    c.fillStyle = "#ffe9d2"; c.fillRect(0, 0, w, h * 0.035); c.fillRect(0, h * 0.965, w, h * 0.035);
+    c.fillStyle = "#fffaf0"; c.textAlign = "center"; c.textBaseline = "middle";
+    if (local) fitText(c, lines[0], w * 0.9, h * 0.44, { family: "Anek Kannada", stretch: "normal" });
+    else fitText(c, lines.reduce((p, q) => (q.length > p.length ? q : p)), w * 0.92, h * (lines.length > 1 ? 0.38 : 0.6));
+    c.fillText(lines[0], w / 2, h * (lines.length > 1 ? 0.33 : 0.54));
+    if (local) fitText(c, lines[1], w * 0.92, h * 0.32, { stretch: "normal" });
+    if (lines[1]) c.fillText(lines[1], w / 2, h * 0.73);
+  }, 1024, false, 24);
+  const bend = board.geo.attributes.position;
+  for (let k = 0; k < bend.count; k++) bend.setZ(k, -(bend.getX(k) ** 2) / 26);
+  board.geo.computeVertexNormals();
   // festoon lights over the party
   for (const [x0, z0, x1, z1] of [[-12.6, -0.6, 7.6, -2.8], [-12.6, -6.4, 7.6, -3.4]]) for (let k = 0; k <= 16; k++) {
-    const at = (q) => { const t = q / 16; return [x0 + (x1 - x0) * t, y + 5.6 - 2.5 * smooth(0.55, 1, t) - Math.sin(((t * 2) % 1) * Math.PI) * 0.6, z0 + (z1 - z0) * t]; };
+    const at = (q) => { const t = q / 16; return [x0 + (x1 - x0) * t, y + 5.8 - 1.1 * smooth(0.55, 1, t) - Math.sin(((t * 2) % 1) * Math.PI) * 0.5, z0 + (z1 - z0) * t]; };
     const [x, v, z] = at(k);
     b.ball(["#ffd76a", "#ff8f6a", "#fff3c8"][k % 3], 0.11, x, v - 0.1, z, { glow: true });
     if (k) b.bar("#3a2430", at(k - 1), [x, v, z], 0.016);
   }
-  for (const z of [-0.6, -6.4]) b.bar("#4a4f55", [-12.6, y, z], [-12.6, y + 5.6, z], 0.05);
+  for (const z of [-0.6, -6.4]) b.bar("#4a4f55", [-12.6, y, z], [-12.6, y + 5.8, z], 0.05);
+  for (const z of [-2.8, -3.4]) b.bar("#4a4f55", [7.6, y + 3, z], [7.6, y + 4.7, z], 0.04);
 
   const GOWN = "#26305c", crowd = [[-3, -4.9, 0.3], [-1.1, -3.7, 0.35], [0.5, -5.2, 0.15], [4, -5.3, -0.2], [4.6, -3.3, -0.4], [6.2, -4.9, -0.5], [-4.8, -3.2, 0.5]];
   const people = crowd.map(([x, z, a], i) => person(b, x, z, GOWN, { y, r: a, pose: "cheer", wear: "gown", cap: true, legs: ["#33405e", "#f7f1df"][i % 2], extra: ["#c8323c", "#3aa66a", "#2f77a8"][i % 3], towel: true, hair: i % 3 === 1 ? "plaits" : "short", dye: i % 3 === 1 ? undefined : "#17100f", eyes: 0.4 }));
@@ -443,9 +456,33 @@ function confetti(y) {
   return { mesh, set(a) { mat.uniforms.uA.value = a; mesh.visible = a > 0.01; } };
 }
 
+/** A wing of the building beside the part that is cut open: panels, pairs of windows, and the dark strip where its stairs are. */
+function wing(b, r, x, w, z, strip) {
+  const h = FL[4] + 1, front = z + 4;
+  b.box(ROSE, w, h, 8, x, 0, z, { jitter: 0.01 }).box(DEEP, w + 0.06, FL[1] - 0.3, 8.06, x, 0, z, { jitter: 0.02 }).box("#ffe9d2", w + 0.3, 0.16, 8.3, x, h, z, { jitter: 0 });
+  // the joints between the panels
+  for (let y = FL[1] + 0.9; y < h - 0.4; y += 1.23) b.panel(DEEP, w, 0.05, x, y, front + 0.02, { jitter: 0 });
+  for (let k = 1; k * 1.75 < w; k++) b.panel(DEEP, 0.05, h - FL[1], x - w / 2 + k * 1.75, FL[1], front + 0.02, { jitter: 0 });
+  if (strip !== undefined) b.panel("#6b2329", 1.05, h - 1.2, x + strip, 0.4, front + 0.04, { jitter: 0.02 });
+  const pairs = Math.max(1, Math.floor(w / 3.4));
+  for (let f = 0; f < 4; f++) for (let p = 0; p < pairs; p++) {
+    const at = x - w / 2 + (p + 0.5) * (w / pairs);
+    if (strip !== undefined && Math.abs(at - x - strip) < 1.6) continue;
+    const on = r() < 0.4;
+    b.panel("#fff6ea", 2.15, 1.75, at, FL[f] + 0.95, front + 0.05, { jitter: 0 });
+    for (const s of [-0.53, 0.53]) b.panel(on ? "#ffdf98" : "#9fc6c9", 0.88, 1.5, at + s, FL[f] + 1.07, front + 0.08, { glow: on, jitter: 0.02 }).panel("#fff6ea", 0.05, 1.5, at + s, FL[f] + 1.07, front + 0.1, { jitter: 0 });
+  }
+}
+
 /** The forecourt: steps, flower pots, and people on their way in. */
 function outside(b, r) {
-  b.box("#c9b8a4", 27, 0.2, 5.6, 0, 0, 3.1, { jitter: 0.03 });
+  wing(b, r, -18.7, 9.9, -5.1, 1.5);
+  wing(b, r, -27.4, 7.4, -3.6);
+  wing(b, r, 18.1, 8.7, -5.1, -1.2);
+  wing(b, r, 26, 7, -3.6);
+  // the low brick planters along the front
+  for (const [x, w] of [[-21, 15], [21, 13]]) { b.box("#a5523f", w, 0.75, 1.5, x, 0, 1.3, { jitter: 0.05 }).box("#4f8a45", w - 0.3, 0.12, 1.2, x, 0.75, 1.3); for (let k = 0; k < w * 1.4; k++) b.ball(["#3f9a4c", "#5fb548", "#d86aa0"][k % 5 === 3 ? 2 : k % 2], [0.42, 0.34, 0.42], x - w / 2 + 0.5 + r() * (w - 1), 1 + r() * 0.12, 1 + r() * 0.6, { rough: true }); }
+  b.box("#c9b8a4", 60, 0.2, 5.6, -0.8, 0, 3.1, { jitter: 0.03 });
   for (let i = 0; i < 3; i++) b.box("#fff1d6", 3 - i * 0.2, 0.14, 0.9 - i * 0.28, 9.6, 0.1 + i * 0.1, 0.8 - i * 0.12);
   for (const x of [-11, -8, 12.4]) { b.cyl("#c8683a", 0.42, 0.6, x, 0.2, 1.6, { fine: true }); for (let i = 0; i < 6; i++) b.ball(["#3f9a4c", "#5fb548"][i % 2], [0.4, 0.5, 0.4], x + Math.cos(i) * 0.3, 1.05 + r() * 0.35, 1.6 + Math.sin(i) * 0.3, { rough: true }); }
   const M = b.stack[b.stack.length - 1].clone();
