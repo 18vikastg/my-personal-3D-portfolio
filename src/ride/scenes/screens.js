@@ -16,7 +16,7 @@ export function screens(mats) {
   const mat = mats.screen(blank);
   const show = (tex) => { mat.map = tex; };
 
-  let asked = false, film = null, next = null, playing = false;
+  let asked = false, film = null, next = null, playing = false, last;
   return {
     /** Puts up the screen for a shop, and says which part of the wall it needs. Shops without a film keep their windows. */
     hang(b, id, x, d) {
@@ -37,9 +37,10 @@ export function screens(mats) {
       if (parts.length) g.add(new THREE.Mesh(mergeGeometries(parts), mat));
       return g;
     },
-    /** `near`: time to get the picture. `on`: time to play. */
-    update(dt, near, on) {
+    /** `near`: time to get the picture. `on`: time to play. `cue`: when it changes, from the start. */
+    update(dt, near, on, cue) {
       if (!dt || !parts.length) return;
+      if (cue !== last) { last = cue; if (film) film.currentTime = 0; }
       if (near && !asked) {
         asked = true;
         new THREE.TextureLoader().load("/film/street.webp", (tex) => { if (!mat.map.isVideoTexture) show(tex); });

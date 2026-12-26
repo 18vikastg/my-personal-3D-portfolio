@@ -114,14 +114,36 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .repair p { font-weight: 700; min-height: 2.9em; }
 .board .repair .btn { margin-top: .5rem; min-width: 14rem; }
 
-/* The directory: a small signboard for each shop */
-.shops { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
-.shops li:first-child { grid-column: 1 / -1; }
-.shops button { width: 100%; height: 100%; min-height: 52px; border: 2px solid #ffd15c; border-radius: 5px; color: #fff8e6; text-align: left; padding: .62rem .75rem .45rem; display: grid; align-content: center; line-height: 1.2; }
-.shops b { font-size: 1.15rem; font-weight: 800; font-stretch: 112%; line-height: 1.1; color: #ffd15c; }
-.shops span { font-size: .98rem; margin-top: .2rem; }
+/* The shops: on top of the board a big screen, with one project after the other and its
+   name painted below it. Then a small signboard for every shop */
+.board.street { --pad: 1.9rem; --rest: 31rem; width: min(100%, 42vw, 40rem, max(24rem, (100svh - var(--rest)) * 1.78)); padding: 0 var(--pad) var(--pad); display: flex; flex-direction: column; container-type: inline-size; }
+.board.street h2 { font-size: 1.4rem; font-size: clamp(1.2rem, 7cqw, 2.2rem); margin-bottom: .9rem; }
+.board.street > p { margin-bottom: 1rem; }
+@media (max-height: 780px) { .board.street { --rest: 28.4rem; } .board.street > p { display: none; } }
+.screen { order: -1; z-index: 1; margin: 0 calc(-1 * var(--pad)) 1.35rem; }
+.film { display: block; width: 100%; padding: 6px 6px 0; border: 0; border-radius: 8px 8px 0 0; background: #17131c; color: #fff6e4; text-align: left; overflow: hidden; }
+.reel-in { display: block; position: relative; isolation: isolate; aspect-ratio: 16 / 9; overflow: hidden; background: #0e0c14; }
+.reel-in > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-in > b { display: grid; place-items: center; font-size: 2.4rem; font-weight: 800; font-stretch: 118%; }
+.reel-in .next { opacity: 0; }
+.reel-in .on { z-index: 1; animation: appear .35s; }
+.film .name { display: grid; grid-template-columns: 1fr auto; margin: 0 -6px; padding: .95rem 1.3rem .75rem; line-height: 1.25; background: var(--paint); box-shadow: inset 0 0 0 5px var(--paint), inset 0 0 0 7px #ffd15c; }
+.film .name b { font-size: 1.4rem; font-weight: 800; font-stretch: 116%; line-height: 1.1; color: #ffd15c; }
+.film .name u { font-weight: 700; text-underline-offset: .2em; }
+.film .name span { grid-column: 1 / -1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.film:hover .name { filter: brightness(1.15); }
+.pause { position: absolute; right: 14px; top: 14px; width: 44px; height: 44px; border: 0; border-radius: 6px; background: rgb(23 19 28 / .72); color: #fff6e4; display: grid; place-items: center; opacity: 0; transition: opacity .15s; }
+.screen:hover .pause, .pause:focus-visible, .pause[aria-label^="Play"] { opacity: 1; }
+@media (hover: none) { .pause { opacity: 1; } }
+.pause svg { width: 20px; fill: currentColor; }
+.shops { display: flex; flex-wrap: wrap; gap: .5rem; }
+.shops li { flex: 1 1 auto; }
+.shops button { position: relative; overflow: hidden; width: 100%; min-height: 40px; padding: .5rem .8rem .3rem; border: 2px solid #ffd15c; border-radius: 5px; color: #fff6e4; font-weight: 700; font-stretch: 106%; line-height: 1.1; white-space: nowrap; }
+.shops span { position: relative; }
 .shops button:hover { border-color: #fff8e6; }
-.shops button:hover b { color: #fff8e6; }
+.shops .on { color: #1b1012; background: #ffd15c !important; }
+/* how far its film is */
+.shops i { position: absolute; inset: 0; background: #ff9d2e; transform: scaleX(0); transform-origin: left; transition: transform .28s linear; }
 
 .reels { margin-bottom: 1.1rem; }
 .reels li { padding: .5rem 0; line-height: 1.3; }
@@ -249,6 +271,7 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   .hero > div { justify-content: flex-start; padding-top: 5rem; }
   .stop.low { align-items: end; }
   .board.bare { margin-top: 0; }
+  .board.street { width: min(100%, 36rem); }
 }
 /* no room for the names of the short parts, except the one the bus is in */
 @media (max-width: 1240px) { .line > .one:not(.on) .part { visibility: hidden; } }
@@ -283,10 +306,15 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   .times section { flex: 1 0 100%; max-width: none; }
   .times ol { grid-template-columns: 1fr 1fr; gap: .7rem .6rem; }
   .board .ticket { right: 1.1rem; font-size: .98rem; }
-  .shops { gap: .45rem; }
-  .shops button { padding: .5rem .6rem .35rem; min-height: 48px; }
-  .shops b { font-size: 1.02rem; }
-  .shops span, .reels span, .board .fine { display: none; }
+  .board.street { --pad: 1.1rem; width: 100%; }
+  .board.street h2 { margin-bottom: .75rem; }
+  .screen { margin-bottom: 1rem; }
+  .film .name { padding: .8rem 1rem .6rem; }
+  .film .name b { font-size: 1.2rem; }
+  .shops { gap: .4rem; }
+  .shops button { min-height: 42px; padding-inline: .5rem; font-size: .98rem; font-stretch: 100%; }
+  @media (max-height: 700px) { .board.street { margin-bottom: -1.6rem; } .shops button { min-height: 40px; } }
+  .reels span, .board .fine { display: none; }
   .reels li { padding: .28rem 0; }
 }
 @media (prefers-reduced-motion: reduce) {

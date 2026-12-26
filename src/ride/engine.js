@@ -33,6 +33,8 @@ const NEAR_LAYER = 1;
  *   company  the name on the last sign and the bus
  *   fix      set while the visitor repairs the phone on the table
  *   signed   set when the visitor signs the batch
+ *   shop     which shop's film is on the board: the bus waits in front of that one. Without it the view is the whole street
+ *   cue      a new value when that film starts, so that the screens in the street start with it
  *   horn     1 at the moment the horn sounds, fading to 0
  *   reel     no words to make room for, so everything comes closer
  *   pass     a lorry on its way past, to a stop far away: { beat, k: 0, behind(), over() }
@@ -43,10 +45,10 @@ const NEAR_LAYER = 1;
  */
 export async function startRide(canvas, state, tierName, { onFail, onShop, onSignal } = {}) {
   const tier = { ...TIERS[tierName] };
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !tier.print, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(state.hold) });
-  renderer.shadowMap.enabled = tier.shadow > 0;
   // the world itself is lighter than the pictures of it, but the films are not
   if (navigator.connection?.saveData) tier.film = false;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !tier.print, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(state.hold) });
+  renderer.shadowMap.enabled = tier.shadow > 0;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.info.autoReset = false;
 
@@ -132,7 +134,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   };
   let hover = null;
 
-  let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false;
+  let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false, along = 0, speeding = 0;
   const right = new THREE.Vector3(), dir = new THREE.Vector3(), aboard = new THREE.Vector3(), people = [];
 
   /** Puts a camera where the shot wants it, with a little life from the pointer. */
@@ -171,7 +173,11 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     if (Math.abs(target - beat) < 0.0004) beat = target;
     state.horn = Math.max(0, (state.horn || 0) - dt * 0.7);
     const aspect = w / h, tall = aspect < 1;
-    shotAt(beat, shot, tall);
+    // from shop to shop the bus pulls away softly and brakes softly
+    const at = clamp(state.shop || 0, 0, shops.boards.length - 1);
+    if (state.snap || Math.abs(beat - STOP.work) > 1) { along = at; speeding = 0; }
+    else { speeding += (clamp(at - along, -2, 2) * 4.8 - speeding * 4.4) * dt; along += speeding * dt; }
+    shotAt(beat, shot, tall, state.shop === undefined ? null : along);
     setMood(shot.a, shot.b, shot.t);
     const holding = shot.dive >= 0;
     // the bus pulls up while the phone is still looking for a signal
@@ -191,7 +197,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     state.speed = speed;
     state.rain = mood.rain;
     state.now = beat;
-    const env = { t, dt, b: beat, still: state.still, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
+    const env = { t, dt, b: beat, still: state.still, horn: state.horn, signed: state.signed, fix: state.fix, cue: state.cue, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
     aboard.y += 2;
     people.length = 0;
     // close to one thing, the rest of the world can rest

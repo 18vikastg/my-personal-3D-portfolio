@@ -156,7 +156,7 @@ export const stops = [
   {
     id: "work", chapter: "What I build", nav: "Seven projects", signal: 4, board: "blue",
     title: "Seven shops on one street",
-    text: ["The first is for a client. The rest are things I built or led. Tap a signboard to go in."],
+    text: ["The first is for a client. The rest I built or led."],
     list: "shops",
   },
   {

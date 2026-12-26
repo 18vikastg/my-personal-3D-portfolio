@@ -147,8 +147,8 @@ export function street(mats) {
   const autos = [0, 1, 2, 3].map(() => { const a = auto(mats); g.add(a); return a; });
   return {
     group: g, from: 357, to: 910, boards,
-    update({ t, dt, b: beat, still }) {
-      films.update(dt, beat > STOP.college, !still && beat > STOP.work - 0.8 && beat < STOP.reels + 0.4);
+    update({ t, dt, b: beat, still, cue }) {
+      films.update(dt, beat > STOP.college, !still && beat > STOP.work - 0.8 && beat < STOP.reels + 0.4, cue);
       const k = ((t * 17) % 420) + 330;
       beside(k, -28, 15.2, train.position);
       train.rotation.y = road.yaw(k);

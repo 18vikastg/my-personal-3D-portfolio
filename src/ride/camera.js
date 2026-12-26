@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GHAT, beside, clamp, ghat, mix, smooth } from "./kit";
 import { CUT, ROUTE, STOP } from "./route";
 import { CAMPUS, leadAt } from "./scenes/campus";
+import { shopX } from "./scenes/street";
 
 /** A place on the last straight of the ghat road, counted from the middle of its valley. */
 const hebri = (x) => GHAT + ghat.starts[4] + ghat.across / 2 + x;
@@ -45,9 +46,13 @@ const shots = {
   next: { s: 1034, cam: [-19, 5.2, 0.6], look: [14, 6.6, -0.4], fov: 46, side: 0.72, mood: "dawn", ride: true, tall: { cam: [-21, 5.2, 1], look: [14, 6.2, 0] } },
 };
 
+/** The street of shops on the page: the bus waits in front of the first one, and then of the next ones. */
+const atShop = { ...shots.work, s: 465.4, cam: [470.8, 8.2, 15], look: [475.8, 4.7, -12], fov: 42, side: 0.85, tall: { s: 466.4, cam: [472, 5.5, 17], look: [475, 1.4, -12], fov: 46 } };
+
 // From here on, "along" always counts from the bus
 const fromBus = (k) => ({ ...k, cam: k.ride ? k.cam : [k.cam[0] - k.s, k.cam[1], k.cam[2]], look: k.ride ? k.look : [k.look[0] - k.s, k.look[1], k.look[2]] });
 const WIDE = ROUTE.map((id) => fromBus(shots[id])), TALL = ROUTE.map((id) => fromBus({ ...shots[id], ...shots[id].tall }));
+const [WIDE_STREET, TALL_STREET] = [[WIDE, {}], [TALL, atShop.tall]].map(([list, more]) => Object.assign([...list], { [STOP.work]: fromBus({ ...atShop, ...more }) }));
 
 const eye = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
 
@@ -76,9 +81,11 @@ const SHARPEN = [[0.47, 1, 0], [0.54, 1.5, 0.55], [0.61, 2.2, 1], [0.69, 4.2, 1.
  *   dots  how coarse the picture is just after that, otherwise null
  *   ease  how much of the room for the words to keep
  *   veil  what is passing in front of the lens, and `wipe` how far it has come (see veil.js)
+ * With a `shop`, the bus waits in front of that one, counted from 0. Without, the view is down the whole street.
  */
-export function shotAt(beat, out, tall = false) {
-  const list = tall ? TALL : WIDE;
+export function shotAt(beat, out, tall = false, shop = null) {
+  const list = shop === null ? (tall ? TALL : WIDE) : tall ? TALL_STREET : WIDE_STREET;
+  if (shop !== null) list[STOP.work].s = (tall ? atShop.tall.s : atShop.s) + shopX(shop) - shopX(0);
   const b = clamp(beat, 0, list.length - 1);
   const i = Math.min(Math.floor(b), list.length - 2), t = b - i, A = list[i], B = list[i + 1];
   Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, dive: -1, dots: null, ease: 1, inside: false, span: SPAN });

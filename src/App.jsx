@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { horn, soundFrame, soundOn } from "./ride/sound";
-import { ROUTE, WAY } from "./ride/route";
+import { ROUTE, STOP, WAY } from "./ride/route";
 import { me, reels, shops, signs, start } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
+import { calm } from "./ui/calm";
 import { goTo } from "./ui/goTo";
 import Next from "./ui/Next";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
 import Route from "./ui/Route";
 import Shop from "./ui/Shop";
+import Shops from "./ui/Shops";
 import { near, stops } from "./ui/stops";
 import { useTour } from "./ui/useTour";
 
@@ -44,6 +46,7 @@ export default function App({ reel = "" }) {
     if (stops.some((s) => s.id === id)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   }, []);
 
+  const goAlong = useCallback((i) => { state.current.shop = i; state.current.cue = performance.now(); }, [state]);
   const toot = useCallback(() => { horn(); state.current.horn = 1; }, [state]);
   const toggleSound = () => { soundOn(!sound); setSound(!sound); };
   const onReelTap = useCallback(() => {
@@ -82,7 +85,7 @@ export default function App({ reel = "" }) {
   const bars = beat === 0 ? Number(found) : here.signal;
   const board = (e) => {
     e.preventDefault();
-    if (mode === "live" && !matchMedia("(prefers-reduced-motion: reduce)").matches) getOn(); else go(stops[1].id);
+    if (mode === "live" && !calm()) getOn(); else go(stops[1].id);
   };
   const nextShop = () => setShopId(shops[(shops.findIndex((s) => s.id === shopId) + 1) % shops.length].id);
 
@@ -90,11 +93,7 @@ export default function App({ reel = "" }) {
     phone: <Repair onStep={(step) => { state.current.fix = step ? { step } : null; }} />,
     batch: <Batch onSign={(on) => { state.current.signed = on ? { t: 0 } : null; }} />,
     contact: <Next company={company} setCompany={setCompany} />,
-    shops: (
-      <ul className="shops">
-        {shops.map((s) => <li key={s.id}><button onClick={() => setShopId(s.id)} style={{ background: s.paint }}><b>{s.title}</b><span>{s.line}</span></button></li>)}
-      </ul>
-    ),
+    shops: <Shops near={Math.abs(beat - STOP.work) < 3} inside={shopId} onShow={goAlong} onOpen={setShopId} />,
     reels: (
       <ul className="reels">
         {reels.map(([title, note, url]) => <li key={url}><a href={url} {...out}>{title}</a><span>{note}</span></li>)}
@@ -137,7 +136,7 @@ export default function App({ reel = "" }) {
 
         {stops.slice(1).map((s) => (
           <section key={s.id} data-beat={s.beat} id={s.id} className={`stop ${s.side || "left"}`} style={WAY[s.id]?.[1] ? { marginTop: `${WAY[s.id][1] * 100}svh` } : undefined}>
-            <div className={`board ${s.board || ""}`}>
+            <div className={`board ${s.board || ""} ${s.list === "shops" ? "street" : ""}`}>
               {s.when && <p className="ticket">{s.when}</p>}
               {/* without the 3D, the road sign in the picture can't change, so the words do */}
               <h2>{s.toy === "contact" && company && mode !== "live" ? `${signs.next.name}: ${company}` : s.title}</h2>
