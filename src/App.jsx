@@ -11,6 +11,7 @@ import Pictures from "./ui/Pictures";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
 import Route from "./ui/Route";
+import { scrollFor } from "./ui/scroll";
 import Shop from "./ui/Shop";
 import Shops from "./ui/Shops";
 import { near, stops } from "./ui/stops";
@@ -44,7 +45,7 @@ export default function App({ reel = "" }) {
   useEffect(() => { state.current.company = company; }, [company, state]);
   useEffect(() => {
     const id = location.hash.slice(1);
-    if (stops.some((s) => s.id === id)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
+    if (stops.some((s) => s.id === id)) requestAnimationFrame(() => scrollTo(0, scrollFor(STOP[id])));
   }, []);
 
   const goAlong = useCallback((i) => { state.current.shop = i; state.current.cue = performance.now(); }, [state]);
