@@ -1,0 +1,47 @@
+<!doctype html><title>Shots</title><style>html,body{margin:0;background:#000}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+  import "/src/fonts/fonts.css";
+  import { DefaultLoadingManager as loads } from "three";
+  import { startRide } from "/src/ride/engine.js";
+  import { leanAt } from "/src/ui/scroll.js";
+  // some pictures are only fetched when the ride gets near them
+  const { itemStart, itemEnd } = loads;
+  window.loading = 0;
+  loads.itemStart = (url) => { window.loading++; itemStart(url); };
+  loads.itemEnd = (url) => { window.loading--; itemEnd(url); };
+
+  // Frame by frame, a film in the world can't run by itself: it stands still, and moves on when it is told to
+  const films = new Set(), make = document.createElement.bind(document);
+  delete HTMLVideoElement.prototype.requestVideoFrameCallback;
+  document.createElement = (name, o) => {
+    const v = make(name, o);
+    if (name === "video") {
+      const ready = () => v.dispatchEvent(new Event("playing"));
+      v.play = async () => { films.add(v); if (v.readyState > 1) ready(); else { v.addEventListener("loadeddata", ready, { once: true }); v.load(); } };
+      v.pause = () => films.delete(v);
+    }
+    return v;
+  };
+  const seek = (v, at) => new Promise((done) => { v.addEventListener("seeked", done, { once: true }); v.currentTime = at; });
+
+  const q = new URLSearchParams(location.search), canvas = document.getElementById("c");
+  const state = (window.state = { beat: 0, hold: true, still: true, snap: true, lean: +(q.get("lean") ?? 1), dpr: +(q.get("dpr") || 1) });
+  window.ride = await startRide(canvas, state, q.get("q") || "high", {});
+  /** One picture, after everything has settled. */
+  window.go = (b, warm = 0) => { state.beat = b; state.snap = true; window.ride.frame(0); if (warm) window.ride.frame(warm); return window.ride.info(); };
+  /** The next picture of a film: `dt` seconds later, at b. */
+  window.roll = async (b, dt) => {
+    Object.assign(state, { beat: b, snap: true, lean: leanAt(b), still: b === 0, clean: true });
+    window.ride.frame(dt);
+    while (window.loading || [...films].some((v) => v.readyState < 2)) await new Promise((r) => setTimeout(r, 20));
+    if (films.size) {
+      await Promise.all([...films].map((v) => seek(v, (v.currentTime + dt) % v.duration)));
+      window.ride.frame(0);
+    }
+    return canvas.toDataURL("image/jpeg", 0.94);
+  };
+  /** How long the film is that is running somewhere in the world, or 0. */
+  window.running = () => Math.max(0, ...[...films].map((v) => v.duration));
+  window.ready = true;
+</script>
