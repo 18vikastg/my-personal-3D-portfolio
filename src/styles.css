@@ -62,17 +62,23 @@ main { position: relative; z-index: 2; }
 .hero { position: relative; color: #082b27; min-height: 233svh; align-items: start; padding-top: 0; }
 .hero > div { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 5rem 0 4.5rem; }
 /* mist behind the words, so they stay readable over the trees */
-.hero::before { content: ""; position: absolute; inset: 0 40% auto 0; height: 100svh; background: linear-gradient(90deg, rgb(226 238 214 / .72), rgb(226 238 214 / .5) 45%, transparent); }
+.hero::before { content: ""; position: absolute; inset: 0 40% auto 0; height: 118svh; background: linear-gradient(90deg, rgb(226 238 214 / .72), rgb(226 238 214 / .5) 45%, transparent); -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
 .hero > div { position: relative; }
 .hero h1 { font-weight: 800; font-stretch: 125%; font-size: clamp(3.3rem, min(7.4vw, 13svh), 8.5rem); line-height: .82; letter-spacing: -.035em; margin-left: -.04em; white-space: nowrap; }
 .hero .lead { font-size: clamp(1.35rem, min(2.05vw, 3.6svh), 2.1rem); line-height: 1.2; font-weight: 600; max-width: 23ch; margin: clamp(1rem, 3svh, 1.9rem) 0 .8rem; text-wrap: pretty; }
 .hero .job { margin-bottom: 1.5rem; font-size: 1.2rem; font-weight: 600; }
+/* they step aside as the phone comes closer */
+@supports (animation-timeline: scroll()) {
+  .hero > div:not(:has(:focus-visible)) { animation: leave linear both; animation-timeline: scroll(); animation-range: 10svh 46svh; }
+}
+@keyframes leave { to { opacity: 0; pointer-events: none; } }
 .fornote { margin-top: 1rem; font-weight: 700; }
 
 /* A board: painted sheet metal with a line inside the edge, like a shop sign */
 .board { --bg: var(--green); --fg: #fff8e6; --line: #f4c542; --btn: #f4c542; --btnfg: #10261d; position: relative; width: min(100%, 31rem); background: var(--bg); color: var(--fg); padding: clamp(1.6rem, 3vw, 2.4rem); border-radius: 8px; }
 .board::before { content: ""; position: absolute; inset: 8px; border: 2px solid var(--line); border-radius: 4px; pointer-events: none; }
 .board > * { position: relative; }
+.board p { text-wrap: pretty; }
 .board h2 { font-weight: 800; font-stretch: 118%; font-size: clamp(1.95rem, 3.5vw, 2.9rem); line-height: .98; letter-spacing: -.02em; margin-bottom: 1rem; text-wrap: balance; }
 .board p + p, .board p + .row, .board p + .btn, .board p + ul, .board p + .batch, .board p + .repair, .board p + form { margin-top: .85rem; }
 .board .fine { font-size: 1rem; line-height: 1.35; opacity: .86; }
@@ -183,7 +189,7 @@ main { position: relative; z-index: 2; }
 @media (max-aspect-ratio: 1/1) {
   .stop { align-items: end; padding-bottom: calc(42.5svh + 5rem); min-height: 185svh; }
   .hero { min-height: 233svh; align-items: start; padding-bottom: 0; }
-  .hero::before { inset: 0 0 auto; height: 62svh; background: linear-gradient(rgb(226 238 214 / .8), rgb(226 238 214 / .62) 60%, transparent); }
+  .hero::before { inset: 0 0 auto; height: 62svh; -webkit-mask-image: none; mask-image: none; background: linear-gradient(rgb(226 238 214 / .8), rgb(226 238 214 / .62) 60%, transparent); }
   .hero > div { justify-content: flex-start; padding-top: 5rem; }
   .stop.low { align-items: end; }
   .board.bare { margin-top: 0; }

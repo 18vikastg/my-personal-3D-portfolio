@@ -116,7 +116,7 @@ export function street(mats) {
   g.add(b.build(mats));
 
   const pink = [], coco = [];
-  for (let i = 0; i < 12; i++) pink.push({ x: FIRST - 7.75 - 15.5 + i * 15.5, d: -6.7, y: 0.2, s: 0.74 + r() * 0.2, r: r() * 6 });
+  for (let i = 0; i < 12; i++) pink.push({ x: FIRST - 7.75 - 15.5 + i * 15.5, d: -6.7, y: 0.2, s: 0.58 + r() * 0.16, r: r() * 6 });
   for (const x of [648, 740, 748, 757, 766, 806, 814, 824, 890, 900]) pink.push({ x, d: -18 - r() * 26, y: 0, s: 0.9 + r() * 0.5, r: r() * 6 });
   for (let i = 0; i < 12; i++) coco.push({ x: 432 + r() * 205, d: -24 - r() * 12, y: 0, s: 1 + r() * 0.5, r: r() * 6 });
   g.add(scatter(plants.trumpet(), mats.lit, pink, 0.08), scatter(plants.coconut(), mats.leaf, coco, 0.1));
