@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, fitText, person, rng, road, sign, smooth } from "../kit";
-import { TERRACES, ground, plants, scatter } from "../land";
+import { TERRACES, ground, plants, scatter, wood } from "../land";
 import { U, mood } from "../look";
 import { signs } from "../../story";
 import { handset } from "./phone";
@@ -181,7 +181,7 @@ function greenery(g, mats, r) {
     if (!near && x > 105 && x < 133) continue;
     tufts.push({ x, d, y: near ? undefined : -0.1, s: 0.5 + r() * 0.65, r: r() * 6 });
   }
-  g.add(scatter(plants.forest(1), mats.lit, forest[0]), scatter(plants.forest(2, "#24664a", "#5a9d52"), mats.lit, forest[1]));
+  g.add(wood(mats.lit, forest[0], 1), wood(mats.lit, forest[1], 2, "#24664a", "#5a9d52"));
   g.add(scatter(plants.areca(), mats.leaf, areca, 0.1), scatter(plants.banana(), mats.leaf, banana, 0.08), scatter(plants.coconut(), mats.leaf, coco, 0.08), scatter(plants.tuft(), mats.leaf, tufts, 0.2, false));
 }
 
@@ -409,15 +409,16 @@ export function schoolScene(mats) {
   b.cyl("#e9dfc8", 1.5, 0.35, fx, 0, 9, { fine: true }).cyl("#e9dfc8", 1.0, 0.35, fx, 0.35, 9, { fine: true }).bar("#f3f0f2", [fx, 0.6, 9], [fx, 9.4, 9], 0.06);
   [["#ff8f1f", 2], ["#fffaf0", 1], ["#138a3a", 0]].forEach(([c, k]) => { for (let i = 0; i < 6; i++) b.box(c, 0.44, 0.52, 0.04, fx + 0.3 + i * 0.42, 7.5 + k * 0.52 + Math.sin(i * 0.9) * 0.06, 9 + Math.sin(i * 0.9 + 0.8) * 0.12, { jitter: 0.01 }); });
   b.add(new THREE.TorusGeometry(0.17, 0.025, 5, 16), "#1f3f94", [fx + 1.35, 8.32, 9.13]);
-  // the line for assembly, with one yellow shirt in it and his twin beside him
+  // the line for assembly, with one yellow shirt in it and his twin beside him. The yard slopes down with the road.
+  const step = (x) => Math.max(0, road.y(SCHOOL + x) - road.y(SCHOOL) - 0.04);
   for (let i = 0; i < 14; i++) {
     const girl = i % 3 === 1, x = -12 + (i % 7) * 1.45, z = i < 7 ? 7.4 : 9.1;
     if (i === 11 || i === 12) continue;
-    person(b, x + (r() - 0.5) * 0.2, z, "#f7f7f2", { r: 1.1 + (r() - 0.5) * 0.3, s: 0.78, wear: girl ? "saree" : "shorts", legs: girl ? "#2b4a86" : "#2b4a86", hair: girl ? "plaits" : "short", skin: ["#8a5536", "#9c6442", "#7a4a30"][i % 3] });
+    person(b, x + (r() - 0.5) * 0.2, z, "#f7f7f2", { y: step(x), r: 1.1 + (r() - 0.5) * 0.3, s: 0.78, wear: girl ? "saree" : "shorts", legs: girl ? "#2b4a86" : "#2b4a86", hair: girl ? "plaits" : "short", skin: ["#8a5536", "#9c6442", "#7a4a30"][i % 3] });
   }
-  person(b, -6.1, 9.3, MY_SHIRT, { r: 0.75, s: 0.8, pose: "wave", wear: "shorts", legs: "#2b4a86" });
-  b.at(-6.1, 0, 9.3, 0.75, 0.8).box("#b4281c", 0.42, 0.5, 0.22, 0, 0.95, -0.26).end();
-  person(b, -4.7, 9.4, TWIN_SHIRT, { r: 0.5, s: 0.8, wear: "shorts", legs: "#2b4a86" });
+  person(b, -6.1, 9.3, MY_SHIRT, { y: step(-6.1), r: 0.75, s: 0.8, pose: "wave", wear: "shorts", legs: "#2b4a86" });
+  b.at(-6.1, step(-6.1), 9.3, 0.75, 0.8).box("#b4281c", 0.42, 0.5, 0.22, 0, 0.95, -0.26).end();
+  person(b, -4.7, 9.4, TWIN_SHIRT, { y: step(-4.7), r: 0.5, s: 0.8, wear: "shorts", legs: "#2b4a86" });
   // teacher
   person(b, 5.4, 7.4, "#e8d2f0", { r: -1.2, wear: "saree", legs: "#7a2f91", hair: "bun", pose: "hold" });
   bicycle(b, 13.4, 3.8, 0.1); bicycle(b, 14.6, 4.1, 0.15);

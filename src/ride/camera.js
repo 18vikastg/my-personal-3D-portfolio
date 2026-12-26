@@ -19,7 +19,7 @@ const shots = [
   /* 4 Highway */ { s: 352, cam: [369, 3.2, 15], look: [349, 7.2, -16], fov: 48, side: 0.8, mood: "noon", tall: { cam: [364, 3.4, 19], look: [351, 5.6, -10] } },
   /* 5 Street  */ { s: 457, cam: [467, 6.6, 16], look: [488, 4.8, -13], fov: 46, side: 0.55, mood: "dusk", tall: { cam: [471, 5.6, 16.5], look: [474.9, 4.3, -12] } },
   /* 6 Stall   */ { s: 604, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], fov: 40, side: -0.8, mood: "dusk", tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } },
-  /* 7 Plant   */ { s: 668, cam: [681, 8, 16], look: [698, 5.4, -22], fov: 48, side: 0.75, mood: "blue", tall: { cam: [700, 7, 23], look: [702.4, 8.6, -20] } },
+  /* 7 Plant   */ { s: 688, cam: [681, 8, 16], look: [698, 5.4, -22], fov: 48, side: 0.75, mood: "blue", tall: { cam: [700, 7, 23], look: [702.4, 8.6, -20] } },
   /* 8 Gate    */ { s: 729, cam: [714.4, 4.9, -3], look: [707.6, 2.7, -17], fov: 40, side: -0.75, mood: "blue", tall: { cam: [711.6, 4.4, 0], look: [708.7, 1.9, -17] } },
   /* 9 Award   */ { s: 794, cam: [797, 5, 24], look: [787, 12.6, -20], fov: 50, side: 0.8, mood: "night", tall: { s: 789, cam: [790, 5, 33], look: [786.4, 12.6, -20] } },
   /* 10 Talkies */ { s: 838, cam: [848, 4.6, 24], look: [854, 8, -12], fov: 48, side: 0.7, mood: "night", tall: { cam: [854, 4.6, 29], look: [856, 8.4, -12] } },
