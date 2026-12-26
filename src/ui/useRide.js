@@ -39,7 +39,14 @@ export function useRide({ reel, onShop, onSignal }) {
     ro.observe(document.body);
     addEventListener("scroll", onScroll, { passive: true });
 
-    const without = () => { st.running = false; setMode(quiet() || reel ? "still" : "film"); };
+    const without = () => {
+      const { pass } = st;
+      st.running = false;
+      st.pass = null;
+      // whoever was on the way to a stop far away still gets there
+      if (pass) { if (pass.k < 1) pass.behind(); pass.over(); }
+      setMode(quiet() || reel ? "still" : "film");
+    };
     const boot = async () => {
       const { detectQuality } = await import("../ride/quality");
       const q = detectQuality();
@@ -49,8 +56,11 @@ export function useRide({ reel, onShop, onSignal }) {
         const { startRide } = await import("../ride/engine");
         if (dead || !canvas.current) return;
         st.want ??= 0;
+        const asked = new URLSearchParams(location.search);
         // ?hold stops the clock, so that a script can draw the ride frame by frame
-        st.hold = new URLSearchParams(location.search).has("hold");
+        st.hold = asked.has("hold");
+        // whoever asks for ?q=high means it
+        st.keep = asked.has("q");
         const r = await startRide(canvas.current, st, q, {
           onFail: without,
           onShop: (id) => calls.current.onShop?.(id),

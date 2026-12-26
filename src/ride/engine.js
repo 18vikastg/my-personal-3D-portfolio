@@ -39,6 +39,7 @@ const NEAR_LAYER = 1;
  *   reel     no words to make room for, so everything comes closer
  *   pass     a lorry on its way past, to a stop far away: { beat, k: 0, behind(), over() }
  *   hold     no clock of its own: every frame is asked for with frame(dt)
+ *   keep     stays at the quality it was asked for, however slow that is
  *   still    the picture after everything has settled, for tools/stills.mjs
  *   clean    without the grain of the paper, which costs a film a lot, for tools/loops.mjs
  * and, for the sound, the ride writes back `speed`, `rain`, `now` (the beat on
@@ -310,7 +311,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     else if (shot.veil) veil.draw(shot.veil, shot.wipe, aspect);
   }
 
-  // If frames stay slow, spend less: first fewer pixels, then no shadows, then no ink, and in the end pictures instead
+  // If the ride stays slow, spend less: first fewer pixels, then no shadows, then no ink. Where that doesn't help, it ends, and films of the stops take over
   const fewer = (k) => { tier.dpr = Math.max(0.6, dpr * k); resize(); };
   const cheaper = [
     () => fewer(0.8), () => fewer(0.8),
@@ -319,17 +320,25 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     () => fewer(0.75),
   ];
   if (!tier.shadow) cheaper.splice(2, 2);
-  let slow = 0, seen = 0;
+  let time = 0, frames = 0, late = 0, jerky = 0;
   const watch = (dt) => {
-    if (state.reel) return;
-    seen++;
-    if (seen < 40) return;
+    if (state.reel || state.keep) return;
+    time += dt;
+    // whatever has just changed gets a moment to settle
+    if (time < 0.5) return;
+    frames++;
     // 30 frames a second is fine: that is all a phone gives when it saves battery
-    slow = slow * 0.95 + (dt > 0.037 ? 0.05 : 0);
-    if (slow < 0.6) return;
-    slow = 0; seen = 0;
-    if (cheaper.length) cheaper.shift()();
-    else if (dt > 0.09) { stop(); onFail?.(); }
+    if (dt > 0.037) late++;
+    if (time < 1.8 || (frames < 12 && time < 3.5)) return;
+    const slow = late > frames * 0.6, mean = (time - 0.5) / frames;
+    time = frames = late = 0;
+    if (slow && cheaper.length) {
+      for (const step of cheaper.splice(0, mean > 0.15 ? 9 : mean > 0.08 ? 2 : 1)) step();
+      return;
+    }
+    // jerky twice in a row, or hopeless
+    jerky = slow && mean > 0.055 ? jerky + (mean > 0.15 ? 2 : 1) : 0;
+    if (jerky > 1) { stop(); onFail?.(); }
   };
 
   const loop = (now) => {
@@ -338,7 +347,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     prev = now;
     if (document.hidden) return;
     frame(dt);
-    if (real < 0.5) watch(real);
+    watch(Math.min(real, 0.5));
   };
   const onVisible = () => { prev = performance.now(); };
   document.addEventListener("visibilitychange", onVisible);
