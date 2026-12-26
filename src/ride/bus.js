@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { Builder, MY_SHIRT, clamp, fitText, road, sign, smooth } from "./kit";
+import { Builder, MY_SHIRT, beside, clamp, fitText, road, sign, smooth } from "./kit";
 import { person } from "./people";
 import { mood } from "./look";
 import { me } from "../story";
@@ -224,7 +224,7 @@ export function makeBus(mats, seed = 7) {
       roll -= last === null ? 0 : (s - last) / 0.52;
       last = s;
       sway += (clamp(Math.abs(v) / 14) - sway) * 0.08;
-      g.position.set(s, road.y(s) + 0.02, road.z(s) + road.lane(s));
+      beside(s, road.lane(s), 0.02, g.position);
       g.rotation.set(Math.sin(t * 2.3) * 0.008 * sway, road.yaw(s), Math.atan(road.dy(s)) + Math.sin(t * 3.1) * 0.004 * sway);
       g.position.y += Math.abs(Math.sin(t * 9)) * 0.015 * (0.3 + sway);
       for (const w of wheels) w.rotation.z = roll;

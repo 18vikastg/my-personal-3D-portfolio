@@ -52,6 +52,8 @@ export const start = {
 /** What the shops, the stall, the hoarding, the cinema and the milestones say. */
 export const signs = {
   school: { local: "ನಿಸರಾಣಿ", name: "V S H S, Nisarani" },
+  ghat: { local: "ಆಗುಂಬೆ ಘಾಟ್", name: "Agumbe Ghat", bends: 14 },
+  pu: { local: "ಅಮೃತ ಭಾರತಿ ಪದವಿ ಪೂರ್ವ ಕಾಲೇಜು", name: "Amratha Bharathi PU College, Hebri" },
   milestone: { local: "ಬೆಂಗಳೂರು", name: "Bengaluru", year: "2022" },
   stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer" },
   plant: "Nothing moves until it is signed",
@@ -62,19 +64,21 @@ export const signs = {
 };
 
 /**
- * The stops, in order. `beat` is the place on the road, from 0 to 12, and is
- * fixed by the 3D world. To leave a stop out, delete it: the bus drives past.
- *   board  the colour of the signboard behind the words (see styles.css)
- *   side   "right" puts the words on the right
- *   toy    something to play with: "phone", "batch"
- *   list   "shops" or "reels"
- *   nav    a short name for the line at the bottom. No name, no dot.
- *   signal how many bars the phone in the corner shows
+ * The stops, in order. The 3D world knows each one by its `id`. To leave a stop
+ * out, delete it: the bus drives past.
+ *   nav     its name on the route at the bottom and in the list of all stops
+ *   when    the year on the ticket, if it has one
+ *   chapter starts a new part of the route
+ *   board   the colour of the signboard behind the words (see styles.css)
+ *   side    "right" puts the words on the right
+ *   toy     something to play with: "phone", "batch" or "contact"
+ *   list    "shops" or "reels"
+ *   signal  how many bars the phone in the corner shows
  */
 export const stops = [
-  { id: "top", beat: 0, nav: "Start", signal: 0 },
+  { id: "top", chapter: "Start", nav: "Start", signal: 0 },
   {
-    id: "home", beat: 1, nav: "Home", signal: 1, board: "green",
+    id: "home", chapter: "The village", nav: "Home", signal: 1, board: "green",
     title: "Home is Talkalkoppa",
     text: [
       "About a hundred houses in Soraba taluk, Shivamogga. My father is a farmer, my mother runs the house, and I’m one of twin boys.",
@@ -83,42 +87,76 @@ export const stops = [
     note: "The boy in the yellow shirt is me. I’m at most of the stops, if you look.",
   },
   {
-    id: "phones", beat: 2, signal: 1, side: "right", board: "cream",
+    id: "phones", nav: "First repairs", signal: 1, side: "right", board: "cream",
     title: "Phone not working? Ask Vikas",
     text: ["That is my first memory of technology: small fixes on other people’s phones, for neighbours and family."],
     toy: "phone",
   },
   {
-    id: "school", beat: 3, nav: "School", signal: 2, board: "plum",
-    title: "Nisarani, then Hebri",
+    id: "school", nav: "School", when: "Until 2020", signal: 2, board: "plum",
+    title: "School in Nisarani",
+    text: ["I went to VSHS in Nisarani, and finished in 2020. The interest in technology was already there. The next classroom was a long way down the hill."],
+  },
+  {
+    id: "pu", chapter: "Hebri", nav: "PU college", when: "2020 to 2022", signal: 2, board: "blue",
+    title: "Down the ghat to Hebri",
     text: [
-      "I went to school at VSHS in Nisarani, and studied physics, chemistry, maths and biology at Amratha Bharathi PU College in Hebri.",
-      "Then I took the road to engineering. I still think it was meant for me.",
+      "Two years at Amratha Bharathi PU College, at the foot of the Western Ghats: physics, chemistry, maths and biology.",
+      "That mix keeps medicine and engineering both open. I took the road I always thought was meant for me.",
     ],
   },
   {
-    id: "college", beat: 4, nav: "College", signal: 3, board: "yellow",
+    id: "college", chapter: "Engineering", nav: "A seat in Bengaluru", when: "2022", signal: 3, board: "yellow",
     title: "2022, a seat in Bengaluru",
+    text: ["Computer science and engineering, at JSS Academy of Technical Education.", "Four years, four floors. Come up."],
+  },
+  {
+    id: "year1", nav: "First year", when: "2022 to 2023", signal: 3, board: "cream",
+    title: "First year",
+    // ASK VIKAS: one thing you remember from first year. Until then, what the syllabus says.
+    text: ["The ground floor is the same for everyone: maths, physics, chemistry, and a first program in C."],
+  },
+  {
+    id: "year2", nav: "Second year", when: "2023 to 2024", signal: 3, board: "blue",
+    title: "Second year",
+    text: ["Data structures, operating systems, databases. Everything on the floors above stands on this one."],
+  },
+  {
+    id: "year3", nav: "Third year", when: "2024 to 2025", signal: 4, board: "plum",
+    title: "Third year",
     text: [
-      "Four years of computer science at JSS Academy of Technical Education. I finished in May 2026 with a CGPA of 8.1.",
-      "On the way I led development on two team projects, found sponsors for our fest, and interned at Arcolab. The security app I built there was used by 200+ people, and it replaced work they had been doing by hand.",
+      "My first code went up on GitHub in September 2024. By November I was an intern at Arcolab.",
+      "The security app I built there was used by 200+ people, in place of work they had been doing by hand.",
     ],
   },
   {
-    id: "work", beat: 5, nav: "Projects", signal: 4, board: "blue",
+    id: "year4", nav: "Final year", when: "2025 to 2026", signal: 4, board: "amber",
+    title: "Final year",
+    text: [
+      "I led development on two team projects, a placement portal and a hospital queue, and trained a small model that turns words into designs.",
+      "From January I was an intern again, this time building the first version of Pivot MES.",
+    ],
+  },
+  {
+    id: "degree", nav: "Graduation", when: "May 2026", signal: 4, board: "red",
+    title: "And up on the roof, May 2026",
+    text: ["B.E. in computer science and engineering, with a CGPA of 8.1.", "I also found the sponsors for Anveshan, our department’s techno-cultural fest."],
+  },
+  {
+    id: "work", chapter: "What I build", nav: "Seven projects", signal: 4, board: "blue",
     title: "Seven shops on one street",
     text: ["The first is for a client. The rest are things I built or led. Tap a signboard to go in."],
     list: "shops",
   },
   {
-    id: "reels", beat: 6, nav: "Lazy Engineer", signal: 4, side: "right", board: "plum",
+    id: "reels", nav: "Lazy Engineer", signal: 4, side: "right", board: "plum",
     title: "Too lazy to do it twice",
     text: ["So I automate it, then show people how. On Instagram I’m the Lazy Engineer. It is the village job again: small tech problems, fixed, now for people I’ve never met."],
     list: "reels",
     links: [["Follow toolazy.tobuild", "https://www.instagram.com/toolazy.tobuild/"]],
   },
   {
-    id: "plant", beat: 7, nav: "Pivot MES", signal: 5, board: "white",
+    id: "plant", chapter: "The job", nav: "Pivot MES", when: "2026", signal: 5, board: "white",
     title: "The software behind the night shift",
     text: [
       "In a medicine plant, every step of a batch has to be recorded and signed. Our clients did that on paper. Now they do it on Pivot MES.",
@@ -126,13 +164,13 @@ export const stops = [
     ],
   },
   {
-    id: "batch", beat: 8, signal: 5, side: "right", board: "white",
+    id: "batch", nav: "Sign a batch", signal: 5, side: "right", board: "white",
     title: "This batch is waiting for you",
     text: ["A toy version, since the real one belongs to our clients. Sign it and watch the line behind this board."],
     toy: "batch",
   },
   {
-    id: "award", beat: 9, nav: "Best paper", signal: 5, board: "amber",
+    id: "award", chapter: "Research and films", nav: "Best paper", when: "July 2026", signal: 5, board: "amber",
     title: "Best paper, July 2026",
     text: [
       "Many models that predict which customers will leave look better than they are, because test data slips into the training. In mine it can’t. It found 69% of the customers who left, up from 50%, and it can explain each prediction.",
@@ -142,19 +180,19 @@ export const stops = [
     links: [["See the certificate", "https://drive.google.com/file/d/1rlWLTxc3xpaElEoMTDdmKypLdMR_CaRl/view"]],
   },
   {
-    id: "films", beat: 10, nav: "Films", signal: 5, board: "red",
+    id: "films", nav: "Silent Stories", signal: 5, board: "red",
     title: "I also make films",
     text: ["Code is one way I build things. Stories are another. Silent Stories is where I write and direct mine.", "Come in, the film is about to start."],
   },
   {
-    id: "film", beat: 11, signal: 5, side: "low", board: "bare",
+    id: "film", nav: "Antardrishti", signal: 5, side: "low", board: "bare",
     title: "Antardrishti",
     text: ["Some journeys don’t begin with a destination. They begin with a question."],
     links: [["Watch the film", "https://www.instagram.com/reel/DaVYc_lpTOT/"], ["More from Silent Stories", "https://www.instagram.com/thesilentstories._/"]],
     about: "Silent Stories is where I write and direct my films. Antardrishti is the one to start with.",
   },
   {
-    id: "next", beat: 12, nav: "Next stop", signal: 5, board: "green",
+    id: "next", chapter: "Next", nav: "Next stop", signal: 5, board: "green",
     title: "Where to next?",
     text: ["I want to work on products that a lot of people depend on. I’m open to relocating, and Germany is high on my list. Put your company on the sign and see how it looks."],
     toy: "contact",

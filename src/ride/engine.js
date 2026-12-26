@@ -4,12 +4,14 @@ import { TIERS } from "./quality";
 import { Dots, LCD, Print, U, materials, mood, setMood, sky } from "./look";
 import { buildLand, makeRain } from "./land";
 import { makeBus } from "./bus";
-import { clamp, smooth } from "./kit";
+import { GHAT, clamp, smooth } from "./kit";
+import { Veil } from "./veil";
 import { newShot, shotAt } from "./camera";
 import { ROUTE, STOP } from "./route";
 import { Cast, hire } from "./people";
 import { heroPhone, sink } from "./scenes/phone";
 import { schoolScene, villageScene } from "./scenes/village";
+import { ghatScene } from "./scenes/ghat";
 import { highway } from "./scenes/highway";
 import { street } from "./scenes/street";
 import { stall } from "./scenes/stall";
@@ -32,6 +34,7 @@ const NEAR_LAYER = 1;
  *   signed   set when the visitor signs the batch
  *   horn     1 at the moment the horn sounds, fading to 0
  *   reel     no words to make room for, so everything comes closer
+ *   pass     a lorry on its way past, to a stop far away: { beat, k: 0, behind(), over() }
  *   hold     no clock of its own: every frame is asked for with frame(dt)
  *   still    the picture after everything has settled, for tools/stills.mjs
  * and, for the sound, the ride writes back `speed`, `rain`, `now` (the beat on
@@ -72,18 +75,19 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
   const rain = makeRain(tier.rain);
   const cast = new Cast(mats, tier.shadow > 0);
   scene.add(land, bus.group, rain.mesh, cast.group);
-  const sets = [];
-  for (const make of [villageScene, schoolScene, highway, street, stall, plant, hoarding, cinema, morning]) {
+  const world = {}, sets = [];
+  for (const [name, make] of Object.entries({ villageScene, schoolScene, ghatScene, highway, street, stall, plant, hoarding, cinema, morning })) {
     await idle();
     if (state.dead) return null;
-    const s = make(mats);
+    const s = (world[name] = make(mats));
     s.people = hire();
     sets.push(s);
     scene.add(s.group);
   }
-  const shops = sets[3], last = sets[8];
+  const shops = world.street, last = world.morning;
 
-  const dots = new Dots(renderer);
+  const dots = new Dots(renderer), veil = new Veil(renderer);
+  veil.warm();
   const village = new THREE.WebGLRenderTarget(LCD.cols, LCD.rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
   const hero = heroPhone(mats, village.texture);
   hero.rig.traverse((o) => o.layers.set(NEAR_LAYER));
@@ -151,7 +155,15 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     t += dt;
     count++;
     renderer.info.reset();
-    const target = state.beat;
+    const { pass } = state;
+    if (pass) {
+      const before = pass.k;
+      pass.k = Math.min(2, before + dt / 0.62);
+      // the picture is covered: everything behind it moves to the other stop
+      if (before < 1 && pass.k >= 1) { pass.k = 1; pass.behind?.(); beat = state.beat = state.want = pass.beat; }
+      if (pass.k === 2) { state.pass = null; pass.over?.(); }
+    }
+    const target = pass && pass.k < 1 ? beat : state.beat;
     beat = state.snap ? target : beat + (target - beat) * (1 - Math.exp(-dt * 5.5));
     if (Math.abs(target - beat) < 0.0004) beat = target;
     state.horn = Math.max(0, (state.horn || 0) - dt * 0.7);
@@ -179,6 +191,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
     aboard.y += 2;
     people.length = 0;
+    land.visible = shot.s < GHAT;
     for (const s of sets) {
       s.group.visible = shot.s > s.from && shot.s < s.to;
       if (!s.group.visible) continue;
@@ -243,7 +256,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     else camera.setViewOffset(w, h, -w * shot.side * 0.2 * lean, 0, w, h);
     camera.updateProjectionMatrix();
     dir.copy(shot.look).sub(shot.cam);
-    const focus = holding ? hero.rig.position.clone() : shot.inside ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
+    const focus = holding ? hero.rig.position.clone() : shot.inside || !land.visible ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
     surround(camera, focus);
 
     if (shot.dots) {
@@ -252,7 +265,6 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       dots.shoot(scene, camera, rows, aspect);
       dots.show(shot.dots.tone, shot.dots.zoom < 2 ? 1 : shot.dots.zoom < 4 ? 0.6 : 0);
     } else if (print) {
-      print.u.uFade.value = shot.fade;
       // whatever is held up close is sharp, and the world behind it goes soft
       print.u.uSoft.value = holding ? 1 - smooth(0.6, 0.95, shot.dive) : 0.42 * (1 - smooth(0.2, 0.5, Math.abs(beat - STOP.phones)));
       print.u.uFocus.value = holding ? camera.position.distanceTo(hero.rig.position) : 2.3;
@@ -261,6 +273,8 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
       renderer.setRenderTarget(null);
       renderer.render(scene, camera);
     }
+    if (state.pass) veil.draw("lorry", state.pass.k, aspect);
+    else if (shot.veil) veil.draw(shot.veil, shot.wipe, aspect);
   }
 
   // If frames stay slow, spend less: resolution, then shadows and ink, then stop
@@ -300,6 +314,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     ro.disconnect();
     print?.dispose();
     dots.dispose();
+    veil.dispose();
     cast.dispose();
     village.dispose();
     scene.traverse((o) => { o.geometry?.dispose?.(); });

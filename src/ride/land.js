@@ -112,7 +112,10 @@ export function buildLand(mats) {
   return group;
 }
 
-/** Spreads one tree over many places, cut into lengths so off-screen ones cost nothing. */
+/**
+ * Spreads one tree over many places, cut into lengths so off-screen ones cost nothing.
+ * A place is { x, d } beside the road, or { x, y, z } anywhere in the world.
+ */
 export function scatter(geo, mat, places, tint = 0.16, shadow = true) {
   const group = new THREE.Group();
   const cut = new Map();
@@ -125,7 +128,8 @@ export function scatter(geo, mat, places, tint = 0.16, shadow = true) {
   for (const list of cut.values()) {
     const m = new THREE.InstancedMesh(geo, mat, list.length);
     list.forEach((p, i) => {
-      beside(p.x, p.d, p.y ?? ground(p.x, p.d) - 0.15, o.position);
+      if (p.z === undefined) beside(p.x, p.d, p.y ?? ground(p.x, p.d) - 0.15, o.position);
+      else o.position.set(p.x, p.y, p.z);
       o.rotation.set(p.lean || 0, p.r || 0, p.lean2 || 0);
       const s = p.s ?? 1;
       o.scale.set(s * (p.w ?? 1), s, s * (p.w ?? 1));

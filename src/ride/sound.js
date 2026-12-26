@@ -1,3 +1,5 @@
+import { STOP } from "./route";
+
 /** Every sound is made in the browser: rain, an engine that follows the bus, the phone, and a horn. */
 let ctx, master, rainGain, hissGain, engineGain, osc, osc2, filter, before = null;
 
@@ -38,7 +40,7 @@ export function soundOn(on) {
 /** Follows the ride. Called many times a second while the sound is on. */
 export function soundFrame({ speed = 0, rain = 0, now = 0, lost = 0, fix, signed, horns = 0 }) {
   const v = Math.min(1, Math.abs(speed) / 22), t = ctx.currentTime;
-  const indoors = now > 10.6 && now < 11.5;
+  const indoors = now > STOP.films + 0.6 && now < STOP.film + 0.44;
   rainGain.gain.setTargetAtTime(rain * 0.13, t, 0.3);
   hissGain.gain.setTargetAtTime(lost * 0.1, t, 0.05);
   engineGain.gain.setTargetAtTime(indoors ? 0 : 0.05 + v * 0.13, t, 0.25);

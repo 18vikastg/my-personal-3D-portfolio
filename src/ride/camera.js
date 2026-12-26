@@ -1,6 +1,9 @@
 import * as THREE from "three";
-import { beside, clamp, mix, smooth } from "./kit";
-import { ROUTE } from "./route";
+import { GHAT, beside, clamp, ghat, mix, smooth } from "./kit";
+import { CUT, ROUTE } from "./route";
+
+/** A place on the last straight of the ghat road, counted from the middle of its valley. */
+const hebri = (x) => GHAT + ghat.starts[4] + ghat.across / 2 + x;
 
 /**
  * The shot list. One entry per stop of the ride:
@@ -17,6 +20,7 @@ const shots = {
   home: { s: 98, cam: [121, 7.6, 15], look: [114.5, 2.9, -14], fov: 42, side: 0.8, mood: "clearing", tall: { cam: [118.5, 7, 21], look: [118.6, 3.2, -14] } },
   phones: { s: 106, cam: [123.2, 2.5, -7.2], look: [121.4, 1.9, -14.4], fov: 40, side: -0.85, mood: "clearing", tall: { cam: [122.6, 2.5, -6.4], look: [121.9, 1.9, -14.4] } },
   school: { s: 181, cam: [203.5, 5, 9.5], look: [197.5, 3.7, -16], fov: 44, side: 0.8, mood: "clearing", tall: { cam: [198, 5.2, 13], look: [196.2, 3.4, -16] } },
+  pu: { s: hebri(86), cam: [hebri(34), 3.7, 15.5], look: [hebri(39.5), 5, -16], fov: 46, side: 0.8, mood: "clearing", tall: { cam: [hebri(41), 3.7, 14.5], look: [hebri(42), 4.7, -14] } },
   college: { s: 352, cam: [369, 3.2, 15], look: [349, 7.2, -16], fov: 48, side: 0.8, mood: "noon", tall: { cam: [364, 3.4, 19], look: [351, 5.6, -10] } },
   work: { s: 457, cam: [467, 6.6, 16], look: [488, 4.8, -13], fov: 46, side: 0.55, mood: "dusk", tall: { cam: [471, 5.6, 16.5], look: [474.9, 4.3, -12] } },
   reels: { s: 604, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], fov: 40, side: -0.8, mood: "dusk", tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } },
@@ -32,9 +36,10 @@ const shots = {
 const fromBus = (k) => ({ ...k, cam: k.ride ? k.cam : [k.cam[0] - k.s, k.cam[1], k.cam[2]], look: k.ride ? k.look : [k.look[0] - k.s, k.look[1], k.look[2]] });
 const WIDE = ROUTE.map((id) => fromBus(shots[id])), TALL = ROUTE.map((id) => fromBus({ ...shots[id], ...shots[id].tall }));
 
-/** Smooth without overshoot, so the bus never rolls backwards. */
+/** Smooth without overshoot, so the bus never rolls backwards. A cut before or after counts as a full stop. */
 function mono(list, get, i, t) {
-  const n = list.length, P = (k) => get(list[clamp(k, 0, n - 1)]);
+  const lo = i > 0 && !CUT.has(ROUTE[i - 1]) ? i - 1 : i, hi = i + 2 < list.length && !CUT.has(ROUTE[i + 1]) ? i + 2 : i + 1;
+  const P = (k) => get(list[clamp(k, lo, hi)]);
   const d0 = P(i) - P(i - 1), d1 = P(i + 1) - P(i), d2 = P(i + 2) - P(i + 1);
   const m = (a, b) => (a * b <= 0 ? 0 : (2 * a * b) / (a + b));
   const m0 = m(d0, d1), m1 = m(d1, d2), t2 = t * t, t3 = t2 * t;
@@ -50,12 +55,13 @@ const SHARPEN = [[0.47, 1, 0], [0.54, 1.5, 0.55], [0.61, 2.2, 1], [0.69, 4.2, 1.
  *   dive  0 to 1 while the camera goes into the phone, otherwise -1
  *   dots  how coarse the picture is just after that, otherwise null
  *   ease  how much of the room for the words to keep
+ *   veil  what is passing in front of the lens, and `wipe` how far it has come (see veil.js)
  */
 export function shotAt(beat, out, tall = false) {
   const list = tall ? TALL : WIDE;
   const b = clamp(beat, 0, list.length - 1);
   const i = Math.min(Math.floor(b), list.length - 2), t = b - i, A = list[i], B = list[i + 1];
-  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), fade: 0, dive: -1, dots: null, ease: 1, inside: false });
+  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, dive: -1, dots: null, ease: 1, inside: false });
 
   /** Goes straight from one place to another, each given as [along, height, sideways]. */
   const line = (to, p, q, k) => beside(mix(p[0], q[0], k), mix(p[2], q[2], k), mix(p[1], q[1], k), to);
@@ -77,6 +83,8 @@ export function shotAt(beat, out, tall = false) {
     }
     return out;
   }
+  if (CUT.has(ROUTE[i])) return acrossCut[ROUTE[i]](t, A, B, out, { line, world, tall });
+
   const s = mono(list, (k) => k.s, i, t);
   out.s = s;
   out.fov = mono(list, (k) => k.fov, i, t);
@@ -91,31 +99,80 @@ export function shotAt(beat, out, tall = false) {
     out.inside = t > 0.55;
     return out;
   }
-  if (ROUTE[i] === "film") {
-    // Into the screen, and out on the other side it is morning
-    const cut = 0.46, p = world(A, A.cam), q = world(A, A.look);
-    out.fade = t < cut ? smooth(0.2, cut - 0.03, t) : 1 - smooth(cut + 0.02, 0.72, t);
-    out.t = 0;
-    if (t < cut) {
-      const k = smooth(0, cut, t);
-      line(out.cam, p, [q[0], 6.4, -50.5], k);
-      line(out.look, q, [q[0], 6.5, -53.7], k);
-      out.s = A.s; out.fov = A.fov; out.side = 0; out.b = "hall"; out.inside = true;
-      return out;
-    }
-    const k = smooth(cut, 1, t);
-    out.s = mix(B.s - 59, B.s, k);
-    line(out.cam, [out.s - 34, 11, 0.2], [out.s + B.cam[0], B.cam[1], B.cam[2]], k);
-    line(out.look, [out.s + 14, 5, -0.4], [out.s + B.look[0], B.look[1], B.look[2]], k);
-    out.fov = B.fov; out.side = mix(0, B.side, smooth(0.6, 1, t)); out.a = "dawn";
-    return out;
-  }
-
   const at = (f) => [0, 1, 2].map((j) => mono(list, (k) => k[f][j], i, t));
   const c = at("cam"), l = at("look");
   beside(s + c[0], c[2], c[1], out.cam);
   beside(s + l[0], l[2], l[1], out.look);
   return out;
 }
+
+/** Covers the lens until `cut`, and clears it again. */
+const wipe = (out, kind, t, from, cut, to) => { out.veil = kind; out.wipe = t < cut ? clamp((t - from) / (cut - from)) : 1 + clamp((t - cut) / (to - cut)); };
+const bus = new THREE.Vector3();
+
+/** The stretches where the ride changes places behind something that passes the lens. */
+const acrossCut = {
+  /** From the school into the clouds, and out on the ghat: twice round, down to the college gate. */
+  school(t, A, B, out, { line, world, tall }) {
+    const cut = 0.24;
+    wipe(out, "mist", t, 0.05, cut, 0.36);
+    if (t < cut) {
+      const k = smooth(0, cut * 1.6, t);
+      out.s = A.s + 46 * k; out.fov = A.fov; out.side = A.side * (1 - smooth(0.02, cut, t)); out.b = "monsoon"; out.t = smooth(0.02, cut, t) * 0.8;
+      const c = world(A, A.cam), l = world(A, A.look);
+      line(out.cam, c, [c[0] + 16, c[1] + 1, c[2] + 1], k);
+      line(out.look, l, [l[0] + 34, l[1] - 0.6, l[2] + 7], k);
+      return out;
+    }
+    const k = (t - cut) / (1 - cut), gate = hebri(33), top = GHAT + 13, roll = clamp(k / 0.74), go = clamp((k - 0.82) / 0.18);
+    // rolls to a halt at the gate, waits while someone gets off, and drives on
+    out.s = go > 0 ? mix(gate, B.s, go ** 1.8) : top + (gate - top) * (roll * (1 - roll) ** 2 * 0.55 + smooth(0, 1, roll));
+    beside(out.s, 0, 0, bus);
+    const px = bus.x - ghat.x, close = smooth(0, 0.3, k), end = smooth(0.52, 0.92, k), f = tall ? 1 : 0.8, back = mix(tall ? 17 : 15, tall ? 23 : 25, close);
+    out.cam.set(ghat.x + px * f + mix(5, 1.5, close), bus.y + mix(3.4, 5, close), bus.z + back);
+    out.look.set(ghat.x + px * (f + 0.08) + 1, bus.y + mix(tall ? 7 : 5.4, tall ? 2.4 : 1.6, close), bus.z - 5);
+    const c = beside(B.s + B.cam[0], B.cam[2], B.cam[1]), l = beside(B.s + B.look[0], B.look[2], B.look[1]);
+    out.cam.lerp(c, end); out.look.lerp(l, end);
+    out.fov = mix(tall ? 44 : 46, B.fov, end); out.side = B.side * smooth(0.66, 0.95, k);
+    out.a = "monsoon"; out.b = B.mood; out.t = smooth(0.42, 0.86, k);
+    return out;
+  },
+  /** A lorry goes past the gate, and behind it are the plains. */
+  pu(t, A, B, out, { line, world }) {
+    const cut = 0.42;
+    wipe(out, "lorry", t, 0.24, cut, 0.58);
+    if (t < cut) {
+      const k = smooth(0, 0.6, t), c = world(A, A.cam), l = world(A, A.look);
+      out.s = A.s; out.fov = A.fov; out.side = A.side * (1 - smooth(0.05, 0.3, t)); out.b = "noon"; out.t = smooth(0.1, cut, t) * 0.35;
+      line(out.cam, c, [c[0] + 5, c[1] - 0.8, c[2] + 5], k);
+      line(out.look, l, [l[0] + 6, l[1] - 0.5, l[2]], k);
+      return out;
+    }
+    const k = (t - cut) / (1 - cut), e = 1 - (1 - k) ** 2.2;
+    out.s = mix(B.s - 74, B.s, e); out.a = "noon"; out.t = 0; out.fov = B.fov; out.side = B.side * smooth(0.45, 0.95, k);
+    const m = smooth(0.1, 1, k);
+    line(out.cam, [out.s + 17, 3.4, 13], [out.s + B.cam[0], B.cam[1], B.cam[2]], m);
+    line(out.look, [out.s - 2, 2.6, -3], [out.s + B.look[0], B.look[1], B.look[2]], m);
+    return out;
+  },
+  /** Into the cinema's screen. The film burns through, and on the other side it is morning. */
+  film(t, A, B, out, { line, world }) {
+    const cut = 0.44, p = world(A, A.cam), q = world(A, A.look);
+    wipe(out, "burn", t, 0.2, cut, 0.7);
+    if (t < cut) {
+      const k = smooth(0, cut, t);
+      line(out.cam, p, [q[0], 6.4, -50.5], k);
+      line(out.look, q, [q[0], 6.5, -53.7], k);
+      out.s = A.s; out.fov = A.fov; out.side = 0; out.b = "hall"; out.t = 0; out.inside = true;
+      return out;
+    }
+    const k = smooth(cut, 1, t);
+    out.s = mix(B.s - 59, B.s, k);
+    line(out.cam, [out.s - 34, 11, 0.2], [out.s + B.cam[0], B.cam[1], B.cam[2]], k);
+    line(out.look, [out.s + 14, 5, -0.4], [out.s + B.look[0], B.look[1], B.look[2]], k);
+    out.fov = B.fov; out.side = mix(0, B.side, smooth(0.6, 1, t)); out.a = "dawn"; out.t = 0;
+    return out;
+  },
+};
 
 export const newShot = () => ({ cam: new THREE.Vector3(), look: new THREE.Vector3(), s: 0, fov: 45, side: 0 });
