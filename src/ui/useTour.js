@@ -3,8 +3,8 @@ import { stops } from "./stops";
 import { beatNow } from "./scroll";
 import { goTo, halt, onTakeOver } from "./goTo";
 
-/** How long the bus waits, so that the words at a stop can be read. In the street of shops, two of the films play. */
-const wait = (s) => s.list === "shops" ? 16500 : 1900 + [s.title, ...(s.text || []), s.note || ""].join(" ").split(/\s+/).length * 165 + (s.toy || s.list ? 2500 : 0);
+/** How long the bus waits: as long as the words take to read, or as long as the stop asks for. */
+const wait = (s) => s.stay ? s.stay * 1000 : 1900 + [s.title, ...(s.text || []), s.note || ""].join(" ").split(/\s+/).length * 165 + (s.toy || s.list ? 2500 : 0);
 
 /**
  * The bus drives by itself: on to the next stop, a pause to read, and on again.

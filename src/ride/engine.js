@@ -197,15 +197,17 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     state.speed = speed;
     state.rain = mood.rain;
     state.now = beat;
-    const env = { t, dt, b: beat, still: state.still, horn: state.horn, signed: state.signed, fix: state.fix, cue: state.cue, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
+    const env = { t, dt, b: beat, still: state.still, reel: Boolean(state.reel), horn: state.horn, signed: state.signed, fix: state.fix, cue: state.cue, shot, tall, eye: shot.cam, bus: aboard.copy(bus.group.position) };
     aboard.y += 2;
     people.length = 0;
     // close to one thing, the rest of the world can rest
     const alone = sets.find((s) => s.alone?.(beat));
     land.visible = shot.s < GHAT && !alone;
     for (const s of sets) {
-      s.group.visible = alone ? s === alone : shot.s > s.from && shot.s < s.to && !(beat > s.until);
-      if (!s.group.visible) continue;
+      const here = alone ? s === alone : shot.s > s.from && shot.s < s.to && !(beat > s.until);
+      if (s.group.visible && !here) s.leave?.();
+      s.group.visible = here;
+      if (!here) continue;
       s.update(env);
       people.push(...s.people);
     }

@@ -69,8 +69,9 @@ export const signs = {
   stall: { local: "ಲೇಜಿ ಇಂಜಿನಿಯರ್", name: "Lazy Engineer" },
   plant: "Nothing moves until it is signed",
   hoarding: { big: ["Best", "Paper"], small: "SYNERGY 2026", number: "0.693", caption: "recall, from 0.495" },
-  // `film` plays on the screen inside, without sound. Put a small MP4 in public/film and write "/film/name.mp4"; while it is "", the screen shows the middle of the poster.
-  cinema: { name: ["SILENT", "STORIES"], showing: "NOW SHOWING   ANTARDRISHTI   AN INNER JOURNEY", poster: "/silent-stories/antardrishti-poster.webp", film: "", light: "#e01a20" },
+  // `film` plays on the screen inside, without sound: a small MP4 in public/film. With "" the screen keeps showing the middle of the poster.
+  // ASK VIKAS: a cut of the film itself. Until then, these are moving titles made from its poster.
+  cinema: { name: ["SILENT", "STORIES"], showing: "NOW SHOWING   ANTARDRISHTI   AN INNER JOURNEY", poster: "/silent-stories/antardrishti-poster.webp", film: "/film/antardrishti.mp4", light: "#e01a20" },
   next: { local: "ಮುಂದಿನ ನಿಲ್ದಾಣ", name: "Next stop", empty: "You?" },
 };
 
@@ -85,6 +86,7 @@ export const signs = {
  *   toy     something to play with: "phone", "batch" or "contact"
  *   list    "shops" or "reels"
  *   signal  how many bars the phone in the corner shows
+ *   stay    how many seconds the bus waits here when it drives by itself, where that is longer than it takes to read the words
  */
 export const stops = [
   { id: "top", chapter: "Start", nav: "Start", signal: 0 },
@@ -154,7 +156,7 @@ export const stops = [
     text: ["B.E. in computer science and engineering, with a CGPA of 8.1.", "I also found the sponsors for Anveshan, our department’s techno-cultural fest."],
   },
   {
-    id: "work", chapter: "What I build", nav: "Seven projects", signal: 4, board: "blue",
+    id: "work", chapter: "What I build", nav: "Seven projects", signal: 4, board: "blue", stay: 16.5,
     title: "Seven shops on one street",
     text: ["The first is for a client. The rest I built or led."],
     list: "shops",
@@ -196,7 +198,7 @@ export const stops = [
     text: ["Code is one way I build things. Stories are another. Silent Stories is where I write and direct mine.", "Come in, the film is about to start."],
   },
   {
-    id: "film", nav: "Antardrishti", signal: 5, side: "low", board: "bare",
+    id: "film", nav: "Antardrishti", signal: 5, side: "low", board: "bare", stay: 16,
     title: "Antardrishti",
     text: ["Some journeys don’t begin with a destination. They begin with a question."],
     links: [["Watch the film", "https://www.instagram.com/reel/DaVYc_lpTOT/"], ["More from Silent Stories", "https://www.instagram.com/thesilentstories._/"]],

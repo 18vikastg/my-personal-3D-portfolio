@@ -55,5 +55,7 @@ export function screens(mats) {
       }
       if (on) film.play().catch(() => {}); else film.pause();
     },
+    /** Nobody is here any more. */
+    stop() { if (playing) { playing = false; film.pause(); } },
   };
 }
