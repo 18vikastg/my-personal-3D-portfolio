@@ -6,10 +6,10 @@ import { CAMPUS, leadAt } from "./scenes/campus";
 /** A place on the last straight of the ghat road, counted from the middle of its valley. */
 const hebri = (x) => GHAT + ghat.starts[4] + ghat.across / 2 + x;
 
-/** Looking into one floor of the college. The two numbers with it are how much higher than the floor the camera is, and looks. */
-const floor = (f, mood, up = 2, to = 1.75) => {
+/** Looking into one floor of the college. `x` is the middle of the picture on a phone, `up` and `to` how much higher than the floor the camera is, and looks. */
+const floor = (f, mood, x, up = 2, to = 1.75) => {
   const y = CAMPUS.floors[f], c = CAMPUS.x;
-  return { s: 396, cam: [c + 4.2, y + up, -3.2], look: [c + 2.7, y + to, -16], fov: 46, side: 0.8, mood, span: 20, tall: { cam: [c + 1.1, y + up, -2], look: [c + 0.9, y + to, -16] } };
+  return { s: 396, cam: [c + 4.2, y + up, -3.2], look: [c + 2.7, y + to, -16], fov: 46, side: 0.8, mood, span: 20, tall: { cam: [c + x + 0.2, y + up, -3], look: [c + x, y + to - 0.2, -16] } };
 };
 
 /**
@@ -30,11 +30,11 @@ const shots = {
   school: { s: 181, cam: [203.5, 5, 9.5], look: [197.5, 3.7, -16], fov: 44, side: 0.8, mood: "clearing", tall: { cam: [198, 5.2, 13], look: [196.2, 3.4, -16] } },
   pu: { s: hebri(86), cam: [hebri(34), 3.7, 15.5], look: [hebri(39.5), 5, -16], fov: 46, side: 0.8, mood: "clearing", tall: { cam: [hebri(41), 3.7, 14.5], look: [hebri(42), 4.7, -14] } },
   college: { s: 352, cam: [369, 3.2, 15], look: [349, 7.2, -16], fov: 48, side: 0.8, mood: "noon", tall: { cam: [364, 3.4, 19], look: [351, 5.6, -10] } },
-  year1: floor(0, "morning"),
-  year2: floor(1, "day"),
-  year3: floor(2, "gold"),
-  year4: floor(3, "dusk"),
-  degree: floor(4, "dusk", 1.9, 2.9),
+  year1: floor(0, "morning", 1.9),
+  year2: floor(1, "day", 1.2),
+  year3: floor(2, "gold", 1.3),
+  year4: floor(3, "dusk", 1.3),
+  degree: floor(4, "dusk", 1.7, 1.9, 2.9),
   work: { s: 457, cam: [467, 6.6, 16], look: [488, 4.8, -13], fov: 46, side: 0.55, mood: "dusk", tall: { cam: [471, 5.6, 16.5], look: [474.9, 4.3, -12] } },
   reels: { s: 604, cam: [587.5, 3.6, 3.4], look: [581.5, 3.1, -12], fov: 40, side: -0.8, mood: "dusk", tall: { cam: [584.6, 3.6, 11.5], look: [582.6, 3.5, -12] } },
   plant: { s: 688, cam: [681, 8, 16], look: [698, 5.4, -22], fov: 48, side: 0.75, mood: "blue", tall: { cam: [700, 7, 23], look: [702.4, 8.6, -20] } },

@@ -284,8 +284,16 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     else if (shot.veil) veil.draw(shot.veil, shot.wipe, aspect);
   }
 
-  // If frames stay slow, spend less: resolution, then shadows and ink, then stop
-  let slow = 0, seen = 0, step = 0;
+  // If frames stay slow, spend less: first fewer pixels, then no shadows, then no ink, and in the end pictures instead
+  const fewer = (k) => { tier.dpr = Math.max(0.6, dpr * k); resize(); };
+  const cheaper = [
+    () => fewer(0.8), () => fewer(0.8),
+    () => { sun.castShadow = false; },
+    () => { print?.dispose(); print = null; fewer(1); },
+    () => fewer(0.75),
+  ];
+  if (!tier.shadow) cheaper.splice(2, 2);
+  let slow = 0, seen = 0;
   const watch = (dt) => {
     if (state.reel) return;
     seen++;
@@ -293,10 +301,8 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     // 30 frames a second is fine: that is all a phone gives when it saves battery
     slow = slow * 0.95 + (dt > 0.037 ? 0.05 : 0);
     if (slow < 0.6) return;
-    slow = 0; seen = 0; step++;
-    if (step === 1) { tier.dpr = 1; resize(); }
-    else if (step === 2) { sun.castShadow = false; print?.dispose(); print = null; tier.dpr = 1; resize(); }
-    else if (step === 3) { tier.dpr = 0.7; resize(); }
+    slow = 0; seen = 0;
+    if (cheaper.length) cheaper.shift()();
     else if (dt > 0.09) { stop(); onFail?.(); }
   };
 

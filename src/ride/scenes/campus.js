@@ -335,6 +335,14 @@ function workshop(b, hang) {
   person(b, -1.2, -7.0, SHIRTS[2], { y, r: Math.PI - 0.5, pose: "look", eyes: 0 });
 }
 
+/** A long name in two lines, broken where the longer one is shortest. */
+function twoLines(text) {
+  const words = text.split(" ");
+  if (text.length < 18 || words.length < 2) return [text];
+  const ways = words.slice(1).map((_, i) => [words.slice(0, i + 1).join(" "), words.slice(i + 1).join(" ")]), long = (l) => Math.max(l[0].length, l[1].length);
+  return ways.reduce((a, l) => (long(l) < long(a) ? l : a));
+}
+
 /** The roof, May 2026: gowns, caps in the air, and the lights left up from the fest. */
 function rooftop(b, mats, inner, hang) {
   const y = FL[4], place = b.stack[b.stack.length - 1].clone(), yaw = road.yaw(CAMPUS.x);
@@ -347,12 +355,13 @@ function rooftop(b, mats, inner, hang) {
   });
   b.cyl("#23242b", 0.95, 1.6, 11, y + 3.04, -5, { fine: true });
   // the college's name, up on posts
-  const NAME = 9.6;
-  for (const x of [-3.6, 0.4, 4.4]) b.box("#4a4f55", 0.16, 4.3, 0.16, x, y, -8.7);
-  b.box("#16304f", NAME + 0.3, 1.55, 0.16, 0.4, y + 3.05, -8.6);
-  hang(NAME, 1.32, 0.4, y + 3.83, -8.5, (c, w, h) => {
+  const NAME = 6.6, name = twoLines(signs.college.name);
+  for (const x of [-1.7, 3.7]) b.box("#4a4f55", 0.16, 4.5, 0.16, x, y, -8.7);
+  b.box("#16304f", NAME + 0.3, 2, 0.16, 1, y + 2.75, -8.6);
+  hang(NAME, 1.78, 1, y + 3.75, -8.5, (c, w, h) => {
     c.fillStyle = "#1c4f8c"; c.fillRect(0, 0, w, h); c.fillStyle = "#fff1d6"; c.textAlign = "center"; c.textBaseline = "middle";
-    fitText(c, signs.college.name, w * 0.94, h * 0.66); c.fillText(signs.college.name, w / 2, h * 0.55);
+    fitText(c, name.reduce((a, q) => (q.length > a.length ? q : a)), w * 0.92, h * (name.length > 1 ? 0.38 : 0.6));
+    name.forEach((q, i) => c.fillText(q, w / 2, h * (name.length > 1 ? 0.3 + i * 0.43 : 0.54)));
   }, 1024);
   // festoon lights over the party
   for (const [x0, z0, x1, z1] of [[-12.6, -0.6, 7.6, -2.8], [-12.6, -6.4, 7.6, -3.4]]) for (let k = 0; k <= 16; k++) {
@@ -461,7 +470,6 @@ function runner(b, base, yaw) {
       let head = Math.atan2(ahead.x - here.x, ahead.z - here.z);
       head += Math.atan2(Math.sin(rest - head), Math.cos(rest - head)) * (1 - go);
       me.going = go; me.dist = d;
-      me.shown = i < 4 || k < 1;
       const y = here.y;
       here.applyMatrix4(base);
       me.at(here.x, here.y, here.z, yaw + head);
@@ -470,7 +478,8 @@ function runner(b, base, yaw) {
   });
   return (now) => {
     e = now;
-    const { move, how } = PLACES[clamp(Math.round(e), 0, 3)];
+    const [i, k] = progress(e), { move, how } = PLACES[clamp(Math.round(e), 0, 3)];
+    him.shown = i < 4 || k < 1; // on the roof the gown takes over
     him.do(move, how);
     him.wears("bag", e < -0.02);
     him.wears("idcard", e > 1.5);
