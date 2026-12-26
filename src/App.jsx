@@ -91,11 +91,11 @@ export default function App({ reel = "" }) {
 
   return (
     <>
-      <a className="skip" href="/facts">Skip the ride and read the facts</a>
       {scene}
       <header className="bar">
+        <a className="skip" href="/facts">Skip the ride and read the facts</a>
         <div className="who">
-          <a className="plate" href="#top" onClick={jump("top")} aria-label={`${me.name}, back to the start`}>{me.plate}</a>
+          <a className="plate" href="#top" onClick={jump("top")} aria-label={`${me.plate}, back to the start`}>{me.plate}</a>
           <Signal bars={bars} />
         </div>
         <nav aria-label="Quick links">
