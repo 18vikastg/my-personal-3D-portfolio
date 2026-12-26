@@ -1,0 +1,310 @@
+import * as THREE from "three";
+import { me } from "../story";
+import { TIERS } from "./quality";
+import { Dots, LCD, Print, U, materials, mood, setMood, sky } from "./look";
+import { buildLand, makeRain } from "./land";
+import { makeBus } from "./bus";
+import { clamp, smooth } from "./kit";
+import { newShot, shotAt } from "./camera";
+import { heroPhone, sink } from "./scenes/phone";
+import { schoolScene, villageScene } from "./scenes/village";
+import { highway } from "./scenes/highway";
+import { street } from "./scenes/street";
+import { stall } from "./scenes/stall";
+import { plant } from "./scenes/plant";
+import { cinema, hoarding, morning } from "./scenes/night";
+
+const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 120 }) : setTimeout(r, 16)));
+const NOON = new THREE.Vector3(-0.35, 0.32, -0.88).normalize();
+const SUNSET = new THREE.Vector3(0.55, 0.2, -0.8).normalize();
+const SUNRISE = new THREE.Vector3(0.995, 0.155, 0).normalize();
+/** Only the phone and the hand live here, so the picture on the phone never shows the phone. */
+const NEAR_LAYER = 1;
+
+/**
+ * The ride. `state` is shared with the page:
+ *   beat     where the page has scrolled to
+ *   lean     how far the picture is moved aside to make room for words (0 to 1)
+ *   company  the name on the last sign and the bus
+ *   fix      set while the visitor repairs the phone on the table
+ *   signed   set when the visitor signs the batch
+ *   horn     1 at the moment the horn sounds, fading to 0
+ *   hold     no clock of its own: every frame is asked for with frame(dt)
+ *   still    the picture after everything has settled, for tools/stills.mjs
+ */
+export async function startRide(canvas, state, tierName, { onFail, onShop, onSignal } = {}) {
+  const tier = { ...TIERS[tierName] };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !tier.print, powerPreference: "high-performance", preserveDrawingBuffer: Boolean(state.hold) });
+  renderer.shadowMap.enabled = tier.shadow > 0;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  await Promise.all([
+    document.fonts.load('800 40px "Anek"'), document.fonts.load('600 40px "Anek"'),
+    document.fonts.load('800 40px "Anek Kannada"', "ಅ"), document.fonts.load('600 40px "Anek Kannada"', "ಅ"),
+  ]).catch(() => {});
+
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.Fog("#fff", 50, 300);
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.3, 1000);
+  const phoneCamera = new THREE.PerspectiveCamera(45, LCD.cols / LCD.rows, 0.3, 1000);
+  const mats = materials();
+  const dome = sky();
+  const hemi = new THREE.HemisphereLight("#fff", "#444", 1);
+  const sun = new THREE.DirectionalLight("#fff", 2);
+  if (tier.shadow) {
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(tier.shadow, tier.shadow);
+    Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 1, far: 220 });
+    sun.shadow.bias = -0.0012;
+    sun.shadow.normalBias = 0.06;
+  }
+  scene.add(dome, hemi, sun, sun.target);
+
+  const land = buildLand(mats);
+  await idle();
+  const bus = makeBus(mats);
+  const rain = makeRain(tier.rain);
+  scene.add(land, bus.group, rain.mesh);
+  const sets = [];
+  for (const make of [villageScene, schoolScene, highway, street, stall, plant, hoarding, cinema, morning]) {
+    await idle();
+    if (state.dead) return null;
+    const s = make(mats);
+    sets.push(s);
+    scene.add(s.group);
+  }
+  const shops = sets[3], last = sets[8];
+
+  const dots = new Dots(renderer);
+  const village = new THREE.WebGLRenderTarget(LCD.cols, LCD.rows, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
+  const hero = heroPhone(mats, village.texture);
+  hero.rig.traverse((o) => o.layers.set(NEAR_LAYER));
+  scene.add(hero.rig);
+
+  let print = tier.print ? new Print(renderer, tier.samples) : null;
+  let w = 1, h = 1, dpr = 1;
+  const resize = () => {
+    w = canvas.clientWidth || innerWidth;
+    h = canvas.clientHeight || innerHeight;
+    dpr = Math.min(state.dpr || devicePixelRatio || 1, tier.dpr);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    print?.size(renderer.domElement.width, renderer.domElement.height, dpr);
+  };
+  resize();
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
+
+  const shot = newShot();
+  const mouse = { x: 0, y: 0, sx: 0, sy: 0, moved: false };
+  const onMove = (e) => {
+    // a finger only moves the phone; on the rest of the ride it scrolls
+    if (e.pointerType === "touch" && shot.dive < 0) return;
+    mouse.x = (e.clientX / innerWidth) * 2 - 1;
+    mouse.y = (e.clientY / innerHeight) * 2 - 1;
+    mouse.moved = true;
+  };
+  addEventListener("pointermove", onMove, { passive: true });
+
+  // Tapping a signboard opens that shop
+  const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
+  const pick = (x, y) => {
+    if (beat < 4.5 || beat > 6.4) return null;
+    pt.set((x / w) * 2 - 1, -(y / h) * 2 + 1);
+    ray.setFromCamera(pt, camera);
+    return ray.intersectObjects(shops.boards)[0]?.object.userData.shop || null;
+  };
+  let hover = null;
+
+  let beat = state.beat, t = 0, raf = 0, prev = 0, count = 0, found = false;
+  const right = new THREE.Vector3(), dir = new THREE.Vector3();
+
+  /** Puts a camera where the shot wants it, with a little life from the pointer. */
+  function pose(cam, tall) {
+    cam.position.copy(shot.cam);
+    dir.copy(shot.look).sub(shot.cam);
+    right.set(-dir.z, 0, dir.x).normalize();
+    const play = Math.min(1.1, dir.length() * 0.035);
+    cam.position.addScaledVector(right, mouse.sx * play);
+    cam.position.y += -mouse.sy * play * 0.45 + Math.sin(t * 0.6) * 0.05;
+    cam.lookAt(shot.look);
+    return tall ? shot.fov * (shot.inside ? 1.1 : 1.32) : shot.fov;
+  }
+  /** The sky and the rain go wherever the camera is; the sun lights what it looks at. */
+  function surround(cam, focus) {
+    dome.position.copy(cam.position);
+    rain.mesh.position.set(cam.position.x, cam.position.y - 6, cam.position.z);
+    sun.target.position.copy(focus);
+    sun.position.copy(focus).addScaledVector(mood.dir, 110);
+  }
+
+  function frame(dt) {
+    t += dt;
+    count++;
+    const target = state.beat;
+    beat = state.snap ? target : beat + (target - beat) * (1 - Math.exp(-dt * 5.5));
+    if (Math.abs(target - beat) < 0.0004) beat = target;
+    state.horn = Math.max(0, (state.horn || 0) - dt * 0.7);
+    const aspect = w / h, tall = aspect < 1;
+    shotAt(beat, shot, tall);
+    setMood(shot.a, shot.b, shot.t);
+    const holding = shot.dive >= 0;
+    // the bus pulls up while the phone is still looking for a signal
+    if (holding && !state.still) shot.s -= 46 * (1 - smooth(0.5, 6.5, t)) * (1 - smooth(0, 0.4, shot.dive));
+
+    U.uTime.value = t;
+    U.uNight.value = mood.night;
+    U.uMist.value = mood.rain * 0.75;
+    U.uMistColor.value.copy(mood.low);
+    scene.fog.color.copy(mood.fog);
+    scene.fog.near = mood.near;
+    scene.fog.far = mood.far;
+    hemi.color.copy(mood.amb); hemi.groundColor.copy(mood.gnd); hemi.intensity = mood.ambI;
+    sun.color.copy(mood.sun); sun.intensity = mood.sunI;
+
+    const speed = bus.update(shot.s, t, dt);
+    state.speed = speed;
+    state.rain = mood.rain;
+    state.now = beat;
+    const env = { t, dt, b: beat, horn: state.horn, signed: state.signed, fix: state.fix, shot, tall };
+    for (const s of sets) {
+      s.group.visible = shot.s > s.from && shot.s < s.to;
+      if (s.group.visible) s.update(env);
+    }
+    bus.group.visible = !shot.inside;
+    bus.rider.visible = beat > 11.4;
+    if (state.company !== last.shown) {
+      last.shown = state.company;
+      last.setName(state.company || "");
+      bus.setBoard(state.company || me.city, state.company ? "" : me.cityLocal);
+    }
+
+    mouse.sx += (mouse.x - mouse.sx) * 0.05;
+    mouse.sy += (mouse.y - mouse.sy) * 0.05;
+    const lcdAspect = LCD.cols / LCD.rows;
+    const lean = (state.lean ?? 1) * shot.ease;
+    let fov = pose(camera, tall);
+
+    dome.material.uniforms.uDir.value.copy(shot.a === "dawn" && shot.b === "dawn" ? SUNRISE : shot.a === "dusk" || shot.b === "dusk" ? SUNSET : NOON);
+    dome.material.uniforms.uDisc.value = mood.disc;
+    dome.material.uniforms.uSun.value = mood.sun;
+    rain.set(mood.rain);
+
+    hero.rig.visible = holding;
+    if (holding) {
+      const sig = hero.update(t, dt, { mx: mouse.x, my: mouse.y, moved: mouse.moved && !state.reel, dive: shot.dive, found: found || state.still });
+      if (!found && sig > 0.7) { found = true; onSignal?.(); }
+      // 1. the village, as small as the phone's screen
+      if (count % (tier.print ? 1 : 3) === 0 || dt === 0) {
+        phoneCamera.position.copy(camera.position);
+        phoneCamera.quaternion.copy(camera.quaternion);
+        const half = Math.tan(THREE.MathUtils.degToRad(fov) / 2) * Math.max(1, aspect / lcdAspect);
+        phoneCamera.fov = THREE.MathUtils.radToDeg(Math.atan(half)) * 2;
+        phoneCamera.updateProjectionMatrix();
+        surround(phoneCamera, shot.look);
+        rain.mesh.visible = false;
+        renderer.shadowMap.autoUpdate = false;
+        renderer.setRenderTarget(village);
+        renderer.render(scene, phoneCamera);
+        renderer.setRenderTarget(null);
+        renderer.shadowMap.autoUpdate = true;
+        rain.mesh.visible = mood.rain > 0.02;
+      }
+      // 2. the hand that holds it
+      camera.layers.enable(NEAR_LAYER);
+      hero.frame(camera, shot.dive, aspect, fov);
+    } else camera.layers.disable(NEAR_LAYER);
+
+    camera.fov = fov;
+    // slide the picture away from the words: aside on wide screens, up on phones (down at the start, where the words are on top)
+    if (tall) camera.setViewOffset(w, h, 0, h * (holding ? -sink(aspect) : 0.235) * lean, w, h);
+    else camera.setViewOffset(w, h, -shot.side * w * 0.2 * lean, 0, w, h);
+    camera.updateProjectionMatrix();
+    dir.copy(shot.look).sub(shot.cam);
+    const focus = holding ? hero.rig.position.clone() : shot.inside ? shot.look : dir.multiplyScalar(0.72).add(shot.cam).setY(shot.look.y * 0.3);
+    surround(camera, focus);
+
+    if (shot.dots) {
+      const rows = Math.round((aspect <= lcdAspect ? LCD.rows : (LCD.rows * lcdAspect) / aspect) * shot.dots.zoom);
+      rain.mesh.visible = shot.dots.zoom > 2;
+      dots.shoot(scene, camera, rows, aspect);
+      dots.show(shot.dots.tone, shot.dots.zoom < 2 ? 1 : shot.dots.zoom < 4 ? 0.6 : 0);
+    } else if (print) {
+      print.u.uFade.value = shot.fade;
+      // whatever is held up close is sharp, and the world behind it goes soft
+      print.u.uSoft.value = holding ? 1 - smooth(0.6, 0.95, shot.dive) : 0.42 * (1 - smooth(0.2, 0.5, Math.abs(beat - 2)));
+      print.u.uFocus.value = holding ? camera.position.distanceTo(hero.rig.position) : 2.3;
+      print.render(scene, camera);
+    } else {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, camera);
+    }
+    state.onFade?.(print ? 0 : shot.fade);
+  }
+
+  // If frames stay slow, spend less: resolution, then shadows and ink, then stop
+  let slow = 0, seen = 0, step = 0;
+  const watch = (dt) => {
+    if (state.reel) return;
+    seen++;
+    if (seen < 40) return;
+    slow = slow * 0.95 + (dt > 0.034 ? 0.05 : 0);
+    if (slow < 0.6) return;
+    slow = 0; seen = 0; step++;
+    if (step === 1) { tier.dpr = 1; resize(); }
+    else if (step === 2) { sun.castShadow = false; print?.dispose(); print = null; tier.dpr = 1; resize(); }
+    else if (step === 3) { tier.dpr = 0.7; resize(); }
+    else if (dt > 0.09) { stop(); onFail?.(); }
+  };
+
+  const loop = (now) => {
+    raf = requestAnimationFrame(loop);
+    const dt = clamp((now - prev) / 1000, 0, 0.05), real = (now - prev) / 1000;
+    prev = now;
+    if (document.hidden) return;
+    frame(dt);
+    if (real < 0.5) watch(real);
+  };
+  const onVisible = () => { prev = performance.now(); };
+  document.addEventListener("visibilitychange", onVisible);
+  const lost = (e) => { e.preventDefault(); stop(); onFail?.(); };
+  canvas.addEventListener("webglcontextlost", lost);
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    removeEventListener("pointermove", onMove);
+    document.removeEventListener("visibilitychange", onVisible);
+    canvas.removeEventListener("webglcontextlost", lost);
+    ro.disconnect();
+    print?.dispose();
+    dots.dispose();
+    village.dispose();
+    scene.traverse((o) => { o.geometry?.dispose?.(); });
+    renderer.dispose();
+  }
+
+  // Draw every stop once so that no shader has to be built mid-ride
+  const real = beat;
+  for (const b of state.hold ? [] : [0.5, 1, 2, 3, 4, 5, 8, 9, 11, 12]) {
+    state.beat = b; state.snap = true;
+    frame(0);
+    await idle();
+    if (state.dead) { stop(); return null; }
+  }
+  state.beat = state.want ?? real; state.snap = true;
+  t = 0; found = false;
+  frame(0);
+  state.snap = false;
+  if (!state.hold) { prev = performance.now(); raf = requestAnimationFrame(loop); }
+
+  return {
+    stop, frame,
+    hover(x, y) {
+      const p = pick(x, y);
+      if (p !== hover) { hover = p; document.documentElement.classList.toggle("over-shop", Boolean(p)); }
+    },
+    tap(x, y) { const p = pick(x, y); if (p) onShop?.(p); },
+    info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles }),
+  };
+}
