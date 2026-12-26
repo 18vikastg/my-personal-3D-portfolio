@@ -251,7 +251,8 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     if (state.reel) return;
     seen++;
     if (seen < 40) return;
-    slow = slow * 0.95 + (dt > 0.034 ? 0.05 : 0);
+    // 30 frames a second is fine: that is all a phone gives when it saves battery
+    slow = slow * 0.95 + (dt > 0.037 ? 0.05 : 0);
     if (slow < 0.6) return;
     slow = 0; seen = 0; step++;
     if (step === 1) { tier.dpr = 1; resize(); }

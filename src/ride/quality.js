@@ -10,9 +10,13 @@ export function detectQuality() {
   } catch {
     return "off";
   }
+  const touch = matchMedia("(pointer: coarse)").matches;
+  // iPhones and iPads don't say how much memory they have and round their cores down to 4,
+  // which would make every one of them look like a slow phone
+  if (touch && !("deviceMemory" in navigator) && /iPhone|iPad|Macintosh/.test(navigator.userAgent)) return "medium";
   const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
   if (mem <= 2 || cores <= 2) return "off";
-  if (matchMedia("(pointer: coarse)").matches) return mem <= 3 || cores <= 4 ? "low" : "medium";
+  if (touch) return mem <= 3 || cores <= 4 ? "low" : "medium";
   return mem < 4 || cores < 4 ? "medium" : "high";
 }
 
