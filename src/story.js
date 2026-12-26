@@ -216,7 +216,7 @@ export const shops = [
     links: [["Open Mock Interview", "https://ai-mock-interview-qx7g.vercel.app/"], ["Code", "https://github.com/18vikastg/AI-Mock-Interview"]],
   },
   {
-    id: "adgenesis", title: "AdGenesis", local: "ಆಡ್‌ಜೆನೆಸಿಸ್", outside: "easel", paint: "#c5431d",
+    id: "adgenesis", title: "AdGenesis", local: "ಆಡ್‌ಜೆನೆಸಿಸ್", outside: "easel", paint: "#a83410",
     line: "Type an idea, get a design",
     problem: "Most text-to-design tools are a paid API with a canvas on top.",
     built: "A design editor with its own fine-tuned GPT-2 model that turns text into a layout. No paid API anywhere.",
