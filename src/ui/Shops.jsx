@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { shops } from "../story";
 import { quiet } from "./calm";
+import Pause from "./Pause";
 
 /** In seconds: the longest a film stays on the screen, and how long a shop without one does. */
 const FILM = 8.4, PICTURE = 5;
@@ -71,9 +72,7 @@ export default function Shops({ near, inside, onShow, onOpen }) {
           </span>
           <span className="name" style={{ "--paint": shop.paint }}><b>{shop.title}</b><u>Go in</u><span>{shop.line}</span></span>
         </button>
-        <button className="pause" onClick={() => setPaused(!paused)} aria-label={paused ? "Play the films" : "Pause the films"}>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d={paused ? "M6 3.5v13l11-6.5z" : "M5 4h3.6v12H5zM11.4 4H15v12h-3.6z"} /></svg>
-        </button>
+        <Pause paused={paused} of="the films" onClick={() => setPaused(!paused)} />
       </div>
       <ul className="shops">
         {shops.map((s, i) => (

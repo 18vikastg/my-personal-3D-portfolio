@@ -14,6 +14,12 @@ html { background: #fff; }
 .facts .with { margin-top: .35rem; }
 .facts .go { display: flex; gap: 1.2rem; margin-top: .3rem; }
 .facts .go a, .facts article a { color: #a3171c; font-weight: 600; text-underline-offset: .18em; }
+/* a film to the right of the words about it */
+.facts .shown { max-width: none; display: grid; grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto auto 1fr; column-gap: 2.2rem; }
+.facts .shown > * { grid-column: 1; }
+.facts .shown .clip { position: relative; grid-area: 1 / 2 / span 3; align-self: start; margin-top: .35rem; }
+.clip video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; background: #17211d; border-radius: 4px; outline: 1px solid rgb(23 33 29 / .2); outline-offset: -1px; }
+.clip:hover .pause { opacity: 1; }
 .facts dl div { display: grid; grid-template-columns: 8.5rem 1fr; padding: .25rem 0; }
 .facts dt { font-weight: 700; }
 .facts :focus-visible { outline-color: #14408a; box-shadow: none; }
@@ -23,4 +29,8 @@ html { background: #fff; }
   .facts h2 { margin-bottom: .9rem; color: #d3261f; }
   .facts dl div { grid-template-columns: 1fr; }
 }
-@media print { .facts .plate, .facts .btn { display: none; } .facts { font-size: 10pt; } .facts section { padding: .6rem 0 0; } }
+@media (max-width: 1000px) {
+  .facts .shown { display: block; }
+  .facts .shown .clip { max-width: 30rem; margin: .7rem 0 .85rem; }
+}
+@media print { .facts .plate, .facts .btn, .facts .clip { display: none !important; } .facts .shown { display: block; } .facts { font-size: 10pt; } .facts section { padding: .6rem 0 0; } }

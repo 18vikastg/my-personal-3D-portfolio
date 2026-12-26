@@ -1,4 +1,5 @@
-import { education, jobs, me, reels, research, shops, skills, smaller, start, stops } from "./story";
+import { education, jobs, me, reels, research, shops, signs, skills, smaller, start, stops } from "./story";
+import Clip from "./ui/Clip";
 
 const Part = ({ title, show = true, children }) => (show ? <section><h2>{title}</h2>{children}</section> : null);
 const Links = ({ links }) => <p className="go">{links.map(([label, url]) => <a key={url} href={url}>{label}</a>)}</p>;
@@ -31,12 +32,15 @@ export default function Facts() {
         </Part>
         <Part title="Projects" show={shops.length > 0}>
           {shops.map((s) => (
-            <article key={s.id} id={s.id}>
+            <article key={s.id} id={s.id} className={s.video && "shown"}>
               <h3>{s.title}</h3>
               <p className="when">{s.line}</p>
-              <p>{s.built} {s.detail}</p>
-              <p className="with">{s.stack.join(", ")}</p>
-              <Links links={s.links} />
+              {s.video && <Clip of={s.title} src={s.video[0]} poster={s.video[1]} />}
+              <div>
+                <p>{s.built} {s.detail}</p>
+                <p className="with">{s.stack.join(", ")}</p>
+                <Links links={s.links} />
+              </div>
             </article>
           ))}
           {smaller.length > 0 && (
@@ -63,10 +67,13 @@ export default function Facts() {
         </Part>
         <Part title="Outside work" show={film || reels.length > 0}>
           {film && (
-            <article>
+            <article className={signs.cinema.film && "shown"}>
               <h3>Films</h3>
-              <p>{film.about}</p>
-              <Links links={film.links} />
+              {signs.cinema.film && <Clip of={film.title} src={signs.cinema.film} poster={signs.cinema.poster} />}
+              <div>
+                <p>{film.about}</p>
+                <Links links={film.links} />
+              </div>
             </article>
           )}
           {reels.length > 0 && (
