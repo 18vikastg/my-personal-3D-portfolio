@@ -172,7 +172,7 @@ export const shops = [
     detail: "A newer version, in Kannada and English, shows 33 products as 3D packs you can turn in your hand. It is a preview for now.",
     stack: ["React", "three.js", "Blender", "Vite"],
     video: ["/film/swanand.mp4", "/film/swanand.webp"],
-    links: [["Visit the shop", "https://swanand-spices.vercel.app/"], ["See the 3D version", "https://swanand-spices-3d.vercel.app/"], ["Code", "https://github.com/18vikastg/swanand_spices_3D"]],
+    links: [["Visit the shop", "https://swanand-spices.vercel.app/"], ["See the 3D version", "https://swanand-spices-3d.vercel.app/"]],
   },
   {
     id: "onebox", title: "OneBox", local: "ಒನ್‌ಬಾಕ್ಸ್", outside: "post", paint: "#a3171c",
