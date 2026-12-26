@@ -49,9 +49,14 @@ const shots = {
 const fromBus = (k) => ({ ...k, cam: k.ride ? k.cam : [k.cam[0] - k.s, k.cam[1], k.cam[2]], look: k.ride ? k.look : [k.look[0] - k.s, k.look[1], k.look[2]] });
 const WIDE = ROUTE.map((id) => fromBus(shots[id])), TALL = ROUTE.map((id) => fromBus({ ...shots[id], ...shots[id].tall }));
 
-/** Smooth without overshoot, so the bus never rolls backwards. A cut before or after counts as a full stop. */
-function mono(list, get, i, t) {
-  const lo = i > 0 && !CUT.has(ROUTE[i - 1]) ? i - 1 : i, hi = i + 2 < list.length && !CUT.has(ROUTE[i + 1]) ? i + 2 : i + 1;
+const eye = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
+
+/** Where everything comes to rest for a moment, and where only the camera does. */
+const REST = new Set(["home", "films"]), STILL = new Set([...REST, "work", "reels"]);
+
+/** Smooth without overshoot, so the bus never rolls backwards. A cut before or after counts as a full stop, and so does a stop in `rest`. */
+function mono(list, get, i, t, rest = REST) {
+  const lo = i > 0 && !CUT.has(ROUTE[i - 1]) && !rest.has(ROUTE[i]) ? i - 1 : i, hi = i + 2 < list.length && !CUT.has(ROUTE[i + 1]) && !rest.has(ROUTE[i + 1]) ? i + 2 : i + 1;
   const P = (k) => get(list[clamp(k, lo, hi)]);
   const d0 = P(i) - P(i - 1), d1 = P(i + 1) - P(i), d2 = P(i + 2) - P(i + 1);
   const m = (a, b) => (a * b <= 0 ? 0 : (2 * a * b) / (a + b));
@@ -115,22 +120,26 @@ export function shotAt(beat, out, tall = false) {
     out.inside = t > 0.55;
     return out;
   }
-  const at = (f) => [0, 1, 2].map((j) => mono(list, (k) => k[f][j], i, t));
+  const at = (f) => [0, 1, 2].map((j) => mono(list, (k) => k[f][j], i, t, STILL));
   const c = at("cam"), l = at("look");
   if (i >= STOP.year1 && i < STOP.degree) climb(b - STOP.year1, A, B, c, l, tall);
   if (ROUTE[i] === "college") {
-    // back over the road until all four floors are in the picture, then in on the first
-    const k = smooth(0.02, 0.98, t), u = 1 - k, whole = [CAMPUS.x - 3, 8.6, tall ? 34 : 21], all = [CAMPUS.x + 1.5, tall ? 9 : 8, -14];
-    const by = (p, m, q) => p * u * u + (2 * m - (p + q) / 2) * 2 * u * k + q * k * k;
-    for (let j = 0; j < 3; j++) {
-      const on = j === 0 ? s : 0;
-      c[j] = by(A.cam[j] + (j ? 0 : A.s), whole[j], B.cam[j] + (j ? 0 : B.s)) - on;
-      l[j] = by(A.look[j] + (j ? 0 : A.s), all[j], B.look[j] + (j ? 0 : B.s)) - on;
-    }
+    // back over the road and round to the front, until all four floors are in the picture, then straight in on the first
+    const k = smooth(0.02, 1, 1 - (1 - t) ** 1.25), whole = [CAMPUS.x + (tall ? 4 : 3), 8.6, tall ? 34 : 21];
+    const [x, y, z] = whole.map((m, j) => {
+      const p = A.cam[j] + (j ? 0 : A.s), q = B.cam[j] + (j ? 0 : B.s);
+      return p * (1 - k) ** 2 + (2 * m - (p + q) / 2) * 2 * (1 - k) * k + q * k * k;
+    });
+    beside(x, z, y, out.cam);
+    const facing = (shot, to) => to.sub(beside(shot.s + shot.cam[0], shot.cam[2], shot.cam[1], eye));
+    facing(A, beside(A.s + A.look[0], A.look[2], A.look[1], from)); facing(B, beside(B.s + B.look[0], B.look[2], B.look[1], to));
+    const far = mix(-from.z, z + 16, smooth(0, 0.3, t));
+    out.look.lerpVectors(from.divideScalar(-from.z), to.divideScalar(-to.z), smooth(0.02, 0.62, t)).multiplyScalar(far).add(out.cam);
+    return out;
   }
   if (ROUTE[i] === "work") {
     // along the shops first, far enough back for the screens above them, and only then up close
-    const near = smooth(0.66, 1, t), high = Math.sin(Math.PI * clamp(t / 0.92)) ** 0.7;
+    const near = smooth(0.66, 1, t), high = smooth(0, 0.26, t) * (1 - smooth(0.66, 0.95, t));
     for (const j of [1, 2]) { c[j] = mix(A.cam[j], B.cam[j], near); l[j] = mix(A.look[j], B.look[j], near); }
     l[1] += (tall ? 1.3 : 0.9) * high; c[2] += (tall ? 1.2 : 0) * high;
     out.fov = mix(A.fov, B.fov, near);
@@ -138,28 +147,42 @@ export function shotAt(beat, out, tall = false) {
   if (ROUTE[i] === "degree") {
     // off the roof: back over the road first, then down and along the street
     const back = smooth(0, 0.6, t), on = smooth(0.12, 1, t), down = smooth(0.08, 0.95, t);
-    [on, down, back].forEach((k, j) => { c[j] = mix(A.cam[j], B.cam[j], k) + (j === 2 ? 5 * Math.sin(Math.PI * clamp(t * 1.15)) : 0); l[j] = mix(A.look[j], B.look[j], j === 1 ? down : smooth(0.05, 0.92, t)); });
+    [on, down, back].forEach((k, j) => { c[j] = mix(A.cam[j], B.cam[j], k) + (j === 2 ? 5 * Math.sin(Math.PI * clamp(t * 1.15)) ** 2 : 0); l[j] = mix(A.look[j], B.look[j], j === 1 ? down : smooth(0.05, 0.92, t)); });
   }
   beside(s + c[0], c[2], c[1], out.cam);
   beside(s + l[0], l[2], l[1], out.look);
   return out;
 }
 
-const lead = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3();
+const lead = new THREE.Vector3();
 /** On the stairs of the college the camera keeps up with the one in yellow. */
 function climb(e, A, B, cam, look, tall) {
   const i = Math.floor(e), t = e - i;
   leadAt(i, from); leadAt(i + 1, to);
   let x = 0, y = 0;
-  // a little behind him and a little ahead, so that it glides where he turns
+  // a little behind him and a little ahead, so that it glides where he turns, and back on its own way before it stops
   for (let k = -3; k <= 3; k++) { leadAt(clamp(e + k * 0.035, i, i + 1), lead); x += lead.x / 7; y += lead.y / 7; }
-  const rise = smooth(0, 1, clamp((y - from.y) / (to.y - from.y))), side = (x - mix(from.x, to.x, smooth(0, 1, t))) * (tall ? 1 : 0.5);
+  const rise = smooth(0, 1, clamp((y - from.y) / (to.y - from.y))), side = (x - mix(from.x, to.x, smooth(0, 1, t))) * (tall ? 1 : 0.5) * (1 - smooth(0.88, 1, t));
   for (const [p, f] of [[cam, "cam"], [look, "look"]]) { p[0] = mix(A[f][0], B[f][0], smooth(0, 1, t)) + side; p[1] = mix(A[f][1], B[f][1], rise); }
 }
 
 /** Covers the lens until `cut`, and clears it again. */
 const wipe = (out, kind, t, from, cut, to) => { out.veil = kind; out.wipe = t < cut ? clamp((t - from) / (cut - from)) : 1 + clamp((t - cut) / (to - cut)); };
 const bus = new THREE.Vector3();
+
+/** The way down the ghat, from where the bus comes out of the mist to the college gate, and when it is where: slow in the bends, braking at the end. */
+const DOWN = { top: GHAT + 26, gate: hebri(33), when: [0] };
+{
+  const [, in1, out1, in2, out2] = ghat.starts, n = 120, step = (DOWN.gate - DOWN.top) / n;
+  const bend = (s) => smooth(in1 - 10, in1 + 3, s) - smooth(out1 - 3, out1 + 10, s) + smooth(in2 - 10, in2 + 3, s) - smooth(out2 - 3, out2 + 10, s);
+  for (let i = 0; i < n; i++) { const s = DOWN.top + (i + 0.5) * step; DOWN.when.push(DOWN.when[i] + 1 / (mix(1, 0.42, bend(s - GHAT)) * Math.sqrt(Math.min(1, (DOWN.gate - s) / 40)))); }
+}
+const downhill = (k) => {
+  const { top, gate, when } = DOWN, n = when.length - 1, t = clamp(k) * when[n];
+  let i = 0;
+  while (i < n - 1 && when[i + 1] < t) i++;
+  return top + ((gate - top) * (i + (t - when[i]) / (when[i + 1] - when[i]))) / n;
+};
 
 /** The stretches where the ride changes places behind something that passes the lens. */
 const acrossCut = {
@@ -169,19 +192,21 @@ const acrossCut = {
     wipe(out, "mist", t, 0.05, cut, 0.36);
     if (t < cut) {
       const k = smooth(0, cut * 1.6, t);
-      out.s = A.s + 46 * k; out.fov = A.fov; out.side = A.side * (1 - smooth(0.02, cut, t)); out.b = "monsoon"; out.t = smooth(0.02, cut, t) * 0.8;
+      out.s = A.s + 46 * k; out.fov = A.fov; out.side = A.side * (1 - smooth(0.02, cut, t)); out.b = "monsoon"; out.t = smooth(0.02, cut, t);
       const c = world(A, A.cam), l = world(A, A.look);
       line(out.cam, c, [c[0] + 16, c[1] + 1, c[2] + 1], k);
       line(out.look, l, [l[0] + 34, l[1] - 0.6, l[2] + 7], k);
       return out;
     }
-    const k = (t - cut) / (1 - cut), gate = hebri(33), top = GHAT + 13, roll = clamp(k / 0.74), go = clamp((k - 0.82) / 0.18);
+    const k = (t - cut) / (1 - cut), roll = k / 0.72, go = clamp((k - 0.8) / 0.2);
     // rolls to a halt at the gate, waits while someone gets off, and drives on
-    out.s = go > 0 ? mix(gate, B.s, go ** 1.8) : top + (gate - top) * (roll * (1 - roll) ** 2 * 0.55 + smooth(0, 1, roll));
-    beside(out.s, 0, 0, bus);
-    const px = bus.x - ghat.x, close = smooth(0, 0.3, k), end = smooth(0.52, 0.92, k), f = tall ? 1 : 0.8, back = mix(tall ? 17 : 15, tall ? 23 : 25, close);
-    out.cam.set(ghat.x + px * f + mix(5, 1.5, close), bus.y + mix(3.4, 5, close), bus.z + back);
-    out.look.set(ghat.x + px * (f + 0.08) + 1, bus.y + mix(tall ? 7 : 5.4, tall ? 2.4 : 1.6, close), bus.z - 5);
+    out.s = go > 0 ? mix(DOWN.gate, B.s, go ** 1.8) : downhill(roll);
+    // the camera hangs over the valley and comes down with the bus: a little behind it and a little ahead, so that it glides where the bus turns
+    let x = 0, y = 0;
+    for (let j = -4; j <= 4; j++) { beside(downhill(roll + j * 0.035), 0, 0, bus); x += (bus.x - ghat.x) / 9; y += bus.y / 9; }
+    const near = smooth(0.35, 0.72, k), end = smooth(tall ? 0.66 : 0.52, tall ? 0.98 : 0.94, k), f = tall ? 0.8 : 0.42;
+    out.cam.set(ghat.x + mix(x * f, x, near) + 2, y + mix(8, 4.5, near), mix(tall ? 56 : 40, tall ? 40 : 34, near));
+    out.look.set(ghat.x + mix(x * f, x, near) + 1, y + mix(1.5, 2.4, near), 0);
     const c = beside(B.s + B.cam[0], B.cam[2], B.cam[1]), l = beside(B.s + B.look[0], B.look[2], B.look[1]);
     out.cam.lerp(c, end); out.look.lerp(l, end);
     out.fov = mix(tall ? 44 : 46, B.fov, end); out.side = B.side * smooth(0.66, 0.95, k);
