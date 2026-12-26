@@ -1,6 +1,6 @@
 # A portfolio you ride through
 
-![A hand holds a keypad phone up to a monsoon sky. Its small green screen shows a bus and one bar of signal.](public/og.jpg)
+![Fourteen seconds of the ride: into a keypad phone, down a hill road, up through a college, along a street of shops, to a road sign that says Next stop, You?](docs/ride.webp)
 
 **[vikastg.vercel.app](https://vikastg.vercel.app)**
 
@@ -51,6 +51,7 @@ npm run screens
 
 - `public/silent-stories/antardrishti-poster.webp` with any upright picture. It hangs outside the cinema and fills the screen inside. A film of your own can play there instead, see `signs.cinema`
 - `public/favicon.svg` with your icon
+- `docs/ride.webp` with a recording of your ride. Only this page shows it
 
 A shop with an `image` instead of a `video` shows that picture. With neither, it keeps its windows.
 
