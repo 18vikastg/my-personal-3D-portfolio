@@ -1,11 +1,19 @@
-/** How much of the world a device gets. "off" shows the painted stills instead. */
+/** Where there is no graphics chip the processor draws the pictures, and far too slowly for a ride. */
+const NO_CHIP = /swiftshader|llvmpipe|softpipe|basic render|software/i;
+
+/** How much of the world a device gets. "off" shows films or paintings of the stops instead. */
 export function detectQuality() {
   const q = new URLSearchParams(location.search).get("q");
   if (["off", "low", "medium", "high"].includes(q)) return q;
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return "off";
   try {
-    const c = document.createElement("canvas");
-    if (!c.getContext("webgl2")) return "off";
+    const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    if (!gl) return "off";
+    // Chrome and Safari keep the name of the graphics chip behind an extension
+    let chip = gl.getParameter(gl.RENDERER);
+    const more = chip === "WebKit WebGL" && gl.getExtension("WEBGL_debug_renderer_info");
+    if (more) chip = gl.getParameter(more.UNMASKED_RENDERER_WEBGL);
+    if (NO_CHIP.test(chip)) return "off";
   } catch {
     return "off";
   }
