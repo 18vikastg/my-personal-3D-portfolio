@@ -177,7 +177,7 @@ export class Print {
     this.u = {
       tC: { value: this.rt.texture }, tD: { value: this.rt.depthTexture }, uPx: { value: new THREE.Vector2() },
       uInk: { value: mood.ink }, uNear: { value: 0.3 }, uFar: { value: 1000 },
-      uScale: { value: 1 }, uTime: U.uTime, uSoft: { value: 0 }, uFocus: { value: 6 },
+      uScale: { value: 1 }, uTime: U.uTime, uSoft: { value: 0 }, uFocus: { value: 6 }, uGrain: { value: 0.032 },
     };
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -189,7 +189,7 @@ export class Print {
         uniforms: this.u, depthTest: false, depthWrite: false,
         vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }`,
         fragmentShader: `
-          uniform sampler2D tC, tD; uniform vec2 uPx; uniform vec3 uInk; uniform float uNear, uFar, uScale, uTime, uSoft, uFocus; varying vec2 vUv;
+          uniform sampler2D tC, tD; uniform vec2 uPx; uniform vec3 uInk; uniform float uNear, uFar, uScale, uTime, uSoft, uFocus, uGrain; varying vec2 vUv;
           float z(vec2 o){ float d = texture2D(tD, vUv + o*uPx).x; return uNear*uFar/(uFar - d*(uFar-uNear)); }
           float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
           vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.)), vec3(1./2.4))-.055, step(.0031308,c)); }
@@ -221,7 +221,7 @@ export class Print {
             float dotp = length(fract(q)-.5);
             float shade = smoothstep(.46,.08,lum);
             s = mix(s, s*.8, smoothstep(.06,-.06, dotp - shade*.42) * .5 * (1.-smoothstep(150.,300.,c0)));
-            s += (h(floor(gl_FragCoord.xy/uScale)) - .5) * .032;
+            s += (h(floor(gl_FragCoord.xy/uScale)) - .5) * uGrain;
             vec2 v = vUv - .5; s *= 1. - dot(v,v)*.22;
             gl_FragColor = vec4(s, 1.);
           }`,

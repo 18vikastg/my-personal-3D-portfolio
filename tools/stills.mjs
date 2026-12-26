@@ -10,7 +10,7 @@ const { chromium } = await import("playwright").catch(() => {
   process.exit(1);
 });
 
-const server = await createServer({ server: { port: 5199 }, logLevel: "error" });
+const server = await createServer({ server: { port: 5199, hmr: false, watch: null }, logLevel: "error" });
 await server.listen();
 const site = server.resolvedUrls.local[0];
 const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });

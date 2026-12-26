@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "stills": "node tools/stills.mjs",
+    "loops": "node tools/loops.mjs",
     "screens": "node tools/screens.mjs"
   },
   "dependencies": {

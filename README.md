@@ -43,24 +43,29 @@ Every sign has room for a second language, in `local`. It is Kannada here. Leave
 **2. Swap the files.** Please don't publish my story as yours. Replace these:
 
 - `public/Vikas_T_G_Resume.pdf` with your résumé, and its name in `me.resume`
-- `public/film` with short recordings of your projects, 8 seconds or so, and a picture for each. They play inside the shops, and on the big screens above them. The screens share one film, so make it again when a recording changes (this needs [ffmpeg](https://ffmpeg.org)):
+- `public/film` with short recordings of your projects, 8 seconds or so, and a picture for each. They play one after the other on the board at that stop, inside the shops, next to the words at `/facts`, and on the big screens in the street. Those screens share one film, so make it again when a recording changes (this needs [ffmpeg](https://ffmpeg.org)):
 
 ```bash
 npm run screens
 ```
 
-- `public/silent-stories/antardrishti-poster.webp` with any upright picture. It hangs outside the cinema and fills the screen inside. A film of your own can play there instead, see `signs.cinema`
+- `public/silent-stories/antardrishti-poster.webp` with any upright picture. It hangs outside the cinema and is on the screen when you come in
+- `public/film/antardrishti.mp4` with a film of your own, 20 seconds or so. It starts in the cinema once you are inside, and its light falls on the hall. Without one, set `signs.cinema.film` to `""`
+- `signs.stall.film` with one of your reels, if you make any. It plays on the phone on the tripod. As long as it is `""`, that phone shows what it films: you, live
 - `public/favicon.svg` with your icon
 - `docs/ride.webp` with a recording of your ride. Only this page shows it
 
 A shop with an `image` instead of a `video` shows that picture. With neither, it keeps its windows.
 
-**3. Repaint the pictures.** People without 3D see a painting of every stop, and so does everyone else while the 3D loads. This draws them again from your version, with the link preview and the home screen icon:
+**3. Repaint the pictures.** Everyone sees a painting of the first stop while the 3D loads. People who ask for less motion see one of every stop. And devices that can't draw the world get a short film of the bus arriving at each stop. This makes all of them again from your version, with the link preview and the home screen icon:
 
 ```bash
 npm install --no-save playwright && npx playwright install chromium
 npm run stills
+npm run loops
 ```
+
+The films need [ffmpeg](https://ffmpeg.org) and about a quarter of an hour. `npm run loops home` makes those of one stop. Without the folder `public/loops`, the paintings take their place.
 
 **4. Connect the form, if you like.** Copy `.env.example` to `.env` and fill in three keys from [EmailJS](https://www.emailjs.com). Without them, "Send message" opens the visitor's own mail app.
 
@@ -79,7 +84,7 @@ The school, the shops and the rest are built from code, not from 3D files, so yo
 | `src/ride/scenes/ghat.js` | The hill road with its hairpins, the waterfall and the college at the bottom |
 | `src/ride/scenes/campus.js` | The engineering college: a floor for each year, the stairs, and the party on the roof |
 | `src/ride/scenes/street.js`, `screens.js` | The shops, and the big screens above them |
-| `src/ride/scenes/highway.js`, `stall.js`, `plant.js`, `night.js` | The rest of the road. `night.js` has the hoarding, the cinema and the last sign |
+| `src/ride/scenes/highway.js`, `stall.js`, `plant.js`, `night.js` | The rest of the road. `stall.js` has the phone that films, `night.js` the hoarding, the cinema and the last sign |
 | `src/ride/bus.js` | The bus |
 | `src/ride/people.js`, `body.js`, `moves.js` | Everybody you see: what they wear, how they are built, and how they walk, work, wave and cheer |
 | `src/ride/look.js` | The light and colours of each part of the day, and the ink lines |
@@ -106,10 +111,11 @@ The first click fills the screen and starts the sound. Turn on your screen recor
 - React 19 and Vite, with [three.js](https://threejs.org) for the world. No UI library and no 3D models.
 - The words are in the HTML before any script runs. The 3D loads after them, so a slow phone shows the page first.
 - Each scene is merged into a handful of meshes with colours painted on the corners, which keeps a whole street cheap to draw.
-- The world has three levels of detail. If a device still can't keep up, it drops resolution, then shadows, then shows the paintings. People who ask for less motion get the paintings from the start.
+- The world has three levels of detail. If a device still can't keep up, it drops resolution, then shadows, and in the end plays films of the stops instead. People who ask for less motion get paintings from the start, and people who save data get the world without the films in it.
 - The phone's screen is the real village, drawn at 96 by 54 dots in four greens.
 - Everybody shares one body with sixteen bones. Walking, typing and waving are worked out in the browser, so there are no animation files.
-- The seven films above the shops are one small video, and it only plays while you are on that street.
+- The seven films above the shops are one small video, and it only plays while you are on that street. No film is fetched before you are near it, and none has sound.
+- The phone on the tripod at the stall really films: a second camera stands where its lens is.
 - Rain, engine and horn are made in the browser. Sound is off until you turn it on. Press H for the horn.
 - `/facts` has the same story on one plain page, for people in a hurry.
 

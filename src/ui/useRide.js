@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { beatNow, measure } from "./scroll";
+import { quiet } from "./calm";
+import { beatNow, leanAt, measure } from "./scroll";
 import { LAST } from "./stops";
-
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Company name from ?to=, so a link can put a recruiter's own name on the bus. */
 export function cleanCompany(v) {
@@ -14,7 +13,7 @@ export function useRide({ reel, onShop, onSignal }) {
   const canvas = useRef(null);
   const ride = useRef(null);
   const state = useRef({ beat: 0, lean: 1, company: "", signed: null, fix: null });
-  const [mode, setMode] = useState("still"); // still | live
+  const [mode, setMode] = useState("still"); // painted pictures, then "live" 3D, or a "film" of every stop where that doesn't work
   const [beat, setBeat] = useState(0);
   const calls = useRef({});
   useEffect(() => { calls.current = { onShop, onSignal }; });
@@ -29,8 +28,7 @@ export function useRide({ reel, onShop, onSignal }) {
       const b = beatNow();
       st.want = b;
       if (st.running) st.beat = b;
-      const off = Math.abs(b - Math.round(b));
-      st.lean = 1 - 0.75 * clamp((off - 0.12) / 0.3, 0, 1);
+      st.lean = leanAt(b);
       setBeat(Math.round(b));
       document.documentElement.style.setProperty("--ride", (b / LAST).toFixed(4));
     };
@@ -41,10 +39,12 @@ export function useRide({ reel, onShop, onSignal }) {
     ro.observe(document.body);
     addEventListener("scroll", onScroll, { passive: true });
 
+    const without = () => { st.running = false; setMode(quiet() || reel ? "still" : "film"); };
     const boot = async () => {
       const { detectQuality } = await import("../ride/quality");
       const q = detectQuality();
-      if (q === "off" || dead) return;
+      if (dead) return;
+      if (q === "off") { without(); return; }
       try {
         const { startRide } = await import("../ride/engine");
         if (dead || !canvas.current) return;
@@ -52,7 +52,7 @@ export function useRide({ reel, onShop, onSignal }) {
         // ?hold stops the clock, so that a script can draw the ride frame by frame
         st.hold = new URLSearchParams(location.search).has("hold");
         const r = await startRide(canvas.current, st, q, {
-          onFail: () => { st.running = false; setMode("still"); },
+          onFail: without,
           onShop: (id) => calls.current.onShop?.(id),
           onSignal: () => calls.current.onSignal?.(),
         });
@@ -65,6 +65,7 @@ export function useRide({ reel, onShop, onSignal }) {
         setMode("live");
       } catch (e) {
         console.warn("The 3D ride could not start, so the page shows pictures instead.", e);
+        without();
       }
     };
     // give the first paint a head start

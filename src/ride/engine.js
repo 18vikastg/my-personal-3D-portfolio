@@ -40,6 +40,7 @@ const NEAR_LAYER = 1;
  *   pass     a lorry on its way past, to a stop far away: { beat, k: 0, behind(), over() }
  *   hold     no clock of its own: every frame is asked for with frame(dt)
  *   still    the picture after everything has settled, for tools/stills.mjs
+ *   clean    without the grain of the paper, which costs a film a lot, for tools/loops.mjs
  * and, for the sound, the ride writes back `speed`, `rain`, `now` (the beat on
  * screen) and `lost` (1 while the phone has no network).
  */
@@ -300,6 +301,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop, onSig
     } else if (print) {
       // whatever is held up close is sharp, and the world behind it goes soft
       print.u.uSoft.value = holding ? 1 - smooth(0.6, 0.95, shot.dive) : 0.42 * (1 - smooth(0.2, 0.5, Math.abs(beat - STOP.phones)));
+      print.u.uGrain.value = state.clean ? 0 : 0.032;
       print.u.uFocus.value = holding ? camera.position.distanceTo(hero.rig.position) : 2.3;
       print.render(scene, camera);
     } else {

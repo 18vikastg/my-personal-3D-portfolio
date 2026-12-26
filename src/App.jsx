@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { horn, soundFrame, soundOn } from "./ride/sound";
-import { ROUTE, STOP, WAY } from "./ride/route";
+import { STOP, WAY } from "./ride/route";
 import { me, reels, shops, signs, start } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
 import Batch from "./ui/Batch";
 import { calm } from "./ui/calm";
 import { goTo } from "./ui/goTo";
 import Next from "./ui/Next";
+import Pictures from "./ui/Pictures";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
 import Route from "./ui/Route";
@@ -76,7 +77,7 @@ export default function App({ reel = "" }) {
 
   const scene = (
     <div className={mode === "live" ? "scene live" : "scene"} aria-hidden="true">
-      <div className="still" key={beat} style={{ "--w": `url(/stills/${ROUTE[beat]}-wide.webp)`, "--t": `url(/stills/${ROUTE[beat]}-tall.webp)` }} />
+      <Pictures beat={beat} live={mode === "live"} moving={mode === "film"} />
       <canvas ref={canvas} />
     </div>
   );
@@ -85,7 +86,7 @@ export default function App({ reel = "" }) {
   const bars = beat === 0 ? Number(found) : here.signal;
   const board = (e) => {
     e.preventDefault();
-    if (mode === "live" && !calm()) getOn(); else go(stops[1].id);
+    if (mode !== "still" && !calm()) getOn(); else go(stops[1].id);
   };
   const nextShop = () => setShopId(shops[(shops.findIndex((s) => s.id === shopId) + 1) % shops.length].id);
 

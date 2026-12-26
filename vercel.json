@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/(stills|film)/(.*)",
+      "source": "/(stills|loops|film)/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

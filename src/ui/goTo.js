@@ -26,7 +26,7 @@ export function goTo(id, state) {
   history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`);
   const beat = STOP[id], from = beatNow(), far = Math.abs(beat - from) > 2.2;
   if (calm() || !state?.running) {
-    scrollTo({ top: scrollFor(beat), behavior: calm() ? "auto" : "smooth" });
+    scrollTo({ top: scrollFor(beat), behavior: calm() || far ? "auto" : "smooth" });
     return Promise.resolve(true);
   }
   trip = new AbortController();
@@ -60,7 +60,7 @@ export function goTo(id, state) {
 }
 
 /** Pulls away, keeps an even speed, and brakes: how much of the way is done at k. */
-function pace(k) {
+export function pace(k) {
   const a = 0.25, b = 0.4, top = 1 / (1 - (a + b) / 2);
   if (k < a) return (top * k * k) / (2 * a);
   if (k < 1 - b) return top * (k - a / 2);

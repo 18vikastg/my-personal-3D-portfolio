@@ -29,7 +29,10 @@ a { color: inherit; }
 .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
 .scene.live canvas { opacity: 1; }
 .still { position: absolute; inset: 0; background: var(--w) center / cover no-repeat; animation: appear .5s; }
-.scene.live .still { visibility: hidden; background: none; }
+.still.next { visibility: hidden; }
+.still video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
+.still video.on { opacity: 1; }
+.scene.live .still { visibility: hidden; transition: visibility 0s .8s; }
 @media (max-aspect-ratio: 1/1) { .still { background-image: var(--t); } }
 @keyframes appear { from { opacity: 0; } }
 .over-shop, .over-shop main { cursor: pointer; }

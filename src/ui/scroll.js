@@ -28,6 +28,9 @@ export function beatNow() {
   return 0;
 }
 
+/** How much room to leave for the words: all of it at a stop, less on the way. */
+export const leanAt = (beat) => 1 - 0.75 * Math.min(1, Math.max(0, (Math.abs(beat - Math.round(beat)) - 0.12) / 0.3));
+
 /** How far to scroll for a place on the ride. */
 export function scrollFor(beat) {
   let i = 0;
