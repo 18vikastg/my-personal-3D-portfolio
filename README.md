@@ -76,10 +76,10 @@ Add these to the address:
 
 - `?reel=1` hides every button and drives the whole ride in 31 seconds, in the shape of your window.
 - `?reel=9:16` keeps an upright frame in the middle of a wide window. `16:9`, `1:1` and `4:5` work too.
-- Add `&sound=1` and tap once: the ride starts again, this time with rain, the engine, the phone and the horn.
+- `&sound=1` adds the rain, the engine, the phone and the horn.
 - `&q=high` asks for the best picture, whatever the device.
 
-Click or press a key to start again. The words are `captions` in `src/story.js`, and the driving is in `src/ui/drive.js`.
+The first click fills the screen and starts the sound. Turn on your screen recorder, then click again: every click starts the ride from the beginning. The words are `captions` in `src/story.js`, and the driving is in `src/ui/drive.js`.
 
 ## Send it to a company
 

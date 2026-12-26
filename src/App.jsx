@@ -45,6 +45,7 @@ export default function App({ reel = "" }) {
   const toggleSound = () => { soundOn(!sound); setSound(!sound); };
   const onReelTap = useCallback(() => {
     ride.current?.start();
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
     // ?reel=1&sound=1 has sound too, which browsers only allow after a tap
     if (new URLSearchParams(location.search).has("sound")) { soundOn(true); setSound(true); }
   }, [ride]);
