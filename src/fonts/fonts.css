@@ -3,3 +3,8 @@
 @font-face { font-family: "Anek"; src: url("./anek-latin.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00C9, U+00D7, U+00E9, U+2013-2014, U+2018-2019, U+201C-201D, U+2026; }
 @font-face { font-family: "Anek"; src: url("./anek-latin-ext.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 125%; font-display: swap; unicode-range: U+00A1-00A8, U+00AA-00B6, U+00B8-00C8, U+00CA-00D6, U+00D8-00E8, U+00EA-017F, U+2010-2012, U+2015, U+2030, U+20AC, U+2116, U+2212; }
 @font-face { font-family: "Anek Kannada"; src: url("./anek-kannada.woff2") format("woff2"); font-weight: 500 800; font-display: swap; unicode-range: U+0C80-0CFF, U+200C-200D; }
+/* Until Anek is there, the device's own letters stand in for it, made as wide and as
+   high as Anek's, so that nothing moves when it arrives. */
+@font-face { font-family: "Stand-in"; src: local("Roboto"), local("Arial"), local("Liberation Sans"); font-weight: 100 500; size-adjust: 93%; ascent-override: 97%; descent-override: 21.5%; line-gap-override: 0%; }
+@font-face { font-family: "Stand-in"; src: local("Roboto Bold"), local("Arial Bold"), local("Liberation Sans Bold"); font-weight: 600 900; font-stretch: 75% 110%; size-adjust: 94%; ascent-override: 95.7%; descent-override: 21.3%; line-gap-override: 0%; }
+@font-face { font-family: "Stand-in"; src: local("Roboto Bold"), local("Arial Bold"), local("Liberation Sans Bold"); font-weight: 600 900; font-stretch: 111% 125%; size-adjust: 121%; ascent-override: 74.4%; descent-override: 16.5%; line-gap-override: 0%; }

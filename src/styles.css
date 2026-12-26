@@ -11,7 +11,7 @@
 }
 * { box-sizing: border-box; }
 html { background: #b7d1bb; -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: "Anek", "Anek Kannada", system-ui, sans-serif; font-size: 1.125rem; line-height: 1.45; color: var(--ink); -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: "Anek", "Anek Kannada", "Stand-in", system-ui, sans-serif; font-size: 1.125rem; line-height: 1.45; color: var(--ink); -webkit-font-smoothing: antialiased; }
 :lang(kn) { font-family: "Anek Kannada", "Anek", sans-serif; }
 h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
