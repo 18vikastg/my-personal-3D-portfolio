@@ -304,8 +304,10 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   .board.bare { margin-top: 0; }
   .board.street { width: min(100%, 36rem); }
 }
-/* no room for the names of the short parts, except the one the bus is in */
-@media (max-width: 1240px) { .line > .one:not(.on) .part { visibility: hidden; } }
+/* no room for the names of the short parts, except the one the bus is in, and then not for the one beside it */
+@media (max-width: 1279px) {
+  .line > :is(.one, .two):not(.on) .part, .line > li + :is(.one, .two).on + li .part, .line > li:has(+ .one.on:last-of-type) .part { visibility: hidden; }
+}
 /* and where the route has no room, the stop the bus is at, which opens the list of all of them */
 @media (max-width: 900px) {
   .line, .route .all { display: none; }

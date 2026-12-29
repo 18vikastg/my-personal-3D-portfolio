@@ -26,7 +26,7 @@ export default function Route({ here, go, tour }) {
         {step(before, "Back")}
         <ol className="line" style={{ "--one": wide }}>
           {chapters.map((c) => (
-            <li key={c.name} className={`${c.stops.includes(here) ? "on" : ""} ${c.stops.length < 2 ? "one" : ""}`} style={{ flexGrow: c.stops.length }}>
+            <li key={c.name} className={`${c.stops.includes(here) ? "on" : ""} ${["", "one", "two"][c.stops.length] ?? ""}`} style={{ flexGrow: c.stops.length }}>
               <a className="part" href={`#${c.stops[0].id}`} onClick={pick(c.stops[0].id)}>{c.name}</a>
               <ol>
                 {c.stops.map((s) => <li key={s.id}><a href={`#${s.id}`} onClick={pick(s.id)} aria-current={s.id === here.id ? "location" : undefined}><span>{s.nav}{s.when && <small>{s.when}</small>}</span></a></li>)}
