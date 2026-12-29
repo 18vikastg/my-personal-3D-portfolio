@@ -5,9 +5,11 @@ import { me, start } from "../story";
 const WIDE = { I: 2.9, J: 4.2, L: 5.1, C: 5.3, F: 5.3, E: 5.5, S: 5.5, Z: 5.5, T: 5.7, M: 8.1, W: 8.7, " ": 2, ".": 2.5, "-": 3.7 };
 const SHEET = { w: 230, h: 46 };
 
+const length = (line) => [...line.toUpperCase()].reduce((sum, c) => sum + (WIDE[c] ?? 6.2), 0) / 10;
+
 /** A name of any length, as large as the tin has room for: how high the letters are, and how far they are pulled apart or pushed together. */
 function fit(line, most, rows) {
-  const long = [...line].reduce((sum, c) => sum + (WIDE[c] ?? 6.2), 0) / 10;
+  const long = length(line);
   let size = most / rows, stretch = Math.min(125, Math.max(75, (100 * SHEET.w * 0.93) / (long * size)));
   const wide = (long * size * stretch) / 100;
   if (wide > SHEET.w * 0.93) size *= (SHEET.w * 0.93) / wide;
@@ -84,7 +86,7 @@ export default function Back({ state, live, on, company, onHorn }) {
 
   return (
     <div ref={box} className={live || on ? "back" : "back gone"}>
-      {company && <p className="led"><span className="sr">This bus is going to </span>{company}</p>}
+      {company && <p className="led"><span style={{ fontSize: `${Math.min(2.2, 9.6 / length(company)).toFixed(2)}em` }}><span className="sr">This bus is going to </span>{company}</span></p>}
       <h1><span className="sr">{me.name}</span><Name>{me.name}</Name></h1>
       <div className="tin">
         <p className="lead">{start.lead}</p>

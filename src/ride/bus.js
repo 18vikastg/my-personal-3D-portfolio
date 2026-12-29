@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, clamp, fitText, road, sign, smooth } from "./kit";
 import { person } from "./people";
-import { hollowBody, makeBack, roofLoad, seatRiders, sideGlass } from "./back";
+import { BACK, hollowBody, makeBack, roofLoad, seatRiders, sideGlass } from "./back";
 import { mood } from "./look";
 import { me } from "../story";
 
@@ -214,7 +214,7 @@ export function makeBus(mats, seed = 7) {
       roll -= (way + run * dt) / 0.52;
       last = s;
       sway += (clamp(Math.abs(v) / 14) - sway) * 0.08;
-      beside(s, road.lane(s) - aside, 0.02, g.position);
+      beside(s, road.lane(s) - aside, BACK.lift, g.position);
       g.rotation.set(Math.sin(t * 2.3) * 0.008 * sway, road.yaw(s), Math.atan(road.dy(s)) + Math.sin(t * 3.1) * 0.004 * sway);
       g.position.y += Math.abs(Math.sin(t * 9)) * 0.015 * (0.3 + sway);
       for (const w of wheels) w.rotation.z = roll;

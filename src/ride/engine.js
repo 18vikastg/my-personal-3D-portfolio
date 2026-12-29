@@ -155,7 +155,7 @@ export async function startRide(canvas, state, tierName, { onFail, onShop } = {}
       const { m, x: middle, y: ground } = state.back || BACK.fit(w, h);
       fov = mix(fov, THREE.MathUtils.radToDeg(2 * Math.atan(h / 2 / m / BACK.near)), shot.own);
       x = mix(x, w / 2 - middle, shot.own);
-      y = mix(y, h / 2 - ground + BACK.eye * m, shot.own);
+      y = mix(y, h / 2 - ground + (BACK.eye - BACK.lift) * m, shot.own);
     }
     camera.fov = fov;
     camera.setViewOffset(w, h, x, y, w, h);

@@ -8,7 +8,7 @@ import { clamp, mix } from "./kit";
 const L = {
   monsoon: { top: "#6fa49b", mid: "#b9d3bd", low: "#e6ecca", fog: "#b7d1bb", near: 45, far: 270, sun: "#fff3cf", sunI: 2.1, amb: "#c6e3da", gnd: "#4b6b4b", ambI: 1.7, dir: [-0.45, 0.8, 0.55], rain: 1, night: 0, ink: "#0d3a35", disc: 0 },
   // the same rain, from the road: closer, darker, and with the lamps on
-  behind: { top: "#5f9a92", mid: "#a3c8b4", low: "#dfe9c6", fog: "#aecdb8", near: 14, far: 130, sun: "#fbf6dc", sunI: 2.7, amb: "#c6e2d8", gnd: "#4c6a55", ambI: 1.75, dir: [-0.72, 0.62, 0.34], rain: 1, night: 0.24, ink: "#0d3a35", disc: 0 },
+  behind: { top: "#5f9a92", mid: "#a3c8b4", low: "#dfe9c6", fog: "#aecdb8", near: 14, far: 130, sun: "#fbf6dc", sunI: 2.1, amb: "#c6e2d8", gnd: "#4c6a55", ambI: 2.35, dir: [-0.72, 0.62, 0.34], rain: 1, night: 0.24, ink: "#0d3a35", disc: 0 },
   clearing: { top: "#4f9fa3", mid: "#f3dc92", low: "#ffd25e", fog: "#e9d596", near: 60, far: 330, sun: "#ffe6a6", sunI: 2.9, amb: "#cfe6d2", gnd: "#7a6a3c", ambI: 1.35, dir: [-0.6, 0.65, 0.6], rain: 0.12, night: 0, ink: "#173f37", disc: 0 },
   noon: { top: "#1f8fb0", mid: "#ffd05a", low: "#ffb02e", fog: "#fbc35a", near: 80, far: 420, sun: "#fff0c0", sunI: 3.1, amb: "#ffe2a8", gnd: "#a3662f", ambI: 1.25, dir: [-0.5, 0.75, 0.55], rain: 0, night: 0, ink: "#4a1f14", disc: 0.6 },
   morning: { top: "#4fa9c4", mid: "#c6e6de", low: "#fff0c2", fog: "#d5e6d0", near: 60, far: 330, sun: "#ffe9b0", sunI: 2.6, amb: "#cfe2ee", gnd: "#8c7a62", ambI: 1.5, dir: [-0.42, 0.3, 0.86], rain: 0, night: 0, ink: "#1d3a44", disc: 0 },

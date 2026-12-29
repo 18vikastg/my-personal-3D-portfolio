@@ -13,7 +13,7 @@
   --bar: 64px;
   --foot: 64px;
   --free: calc(100svh - var(--bar) - var(--foot));
-  --m: min(max(100vw / 2.95, min(130px, 100vw / 2.45)), max(var(--free) / 3.2, min(var(--free) / 1.85, 190px)));
+  --m: min(max(100vw / 2.95, min(130px, 100vw / 2.45)), max(var(--free) / 3.2, min(var(--free) / 1.85, 165px)));
   --road: calc(var(--bar) + var(--free) / 2 + min(1.7 * var(--m), .633 * var(--m) + var(--free) / 3));
 }
 * { box-sizing: border-box; }
@@ -43,9 +43,9 @@ a { color: inherit; }
 .scene.live .still { visibility: hidden; transition: visibility 0s .8s; }
 @media (max-aspect-ratio: 1/1) { .still { background-image: var(--t); } }
 /* the bus in this one is as large as the words on it: the wide picture shows 8.7 by 4.1 metres, the upright one 3.4 by 7.6 */
-.still[data-of="top"] { --wide: calc(8.7 * var(--m)); --high: calc(4.1 * var(--m)); --from: calc(var(--road) - 3.7 * var(--m)); background: #aecdb8 var(--w) 50% var(--from) / var(--wide) auto no-repeat; }
+.still[data-of="top"] { --wide: calc(8.7 * var(--m)); --high: calc(4.1 * var(--m)); --from: calc(var(--road) - 3.7 * var(--m)); background: var(--w) 50% var(--from) / var(--wide) auto no-repeat, #aecdb8 var(--w) 50% 60% / cover no-repeat; }
 .still[data-of="top"] video { inset: var(--from) auto auto calc(50% - var(--wide) / 2); width: var(--wide); height: var(--high); max-width: none; object-fit: fill; }
-@media (max-aspect-ratio: 4/5) { .still[data-of="top"] { --wide: calc(3.4 * var(--m)); --high: calc(7.6 * var(--m)); --from: calc(var(--road) - 5.3 * var(--m)); background-image: var(--t); } }
+@media (max-aspect-ratio: 4/5) { .still[data-of="top"] { --wide: calc(3.4 * var(--m)); --high: calc(7.6 * var(--m)); --from: calc(var(--road) - 5.3 * var(--m)); background-image: var(--t), var(--t); } }
 @keyframes appear { from { opacity: 0; } }
 .over-shop, .over-shop main { cursor: pointer; }
 .only-s { display: none; }
@@ -86,9 +86,10 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .back h1 svg { display: block; width: 100%; overflow: visible; font-weight: 800; user-select: none; -webkit-user-select: none; }
 .back .deep { fill: #3b0d10; }
 .back .rim { fill: none; stroke: #fff1d2; stroke-width: 3.2; stroke-linejoin: round; }
-.back .tin { inset: 6.22em 1.7em auto; height: 5.35em; display: flex; flex-direction: column; justify-content: center; gap: .22em; text-align: center; color: #0d3b34; }
-.back .lead { font-size: 1.15em; line-height: 1.13; font-weight: 700; text-wrap: balance; }
-.back .job { font-weight: 600; line-height: 1.1; color: #7a1c14; }
+/* the board has a coat of cream of its own, so that it can be read in the shadow of a tree */
+.back .tin { inset: 6.22em 1.7em auto; height: 5.35em; padding-top: .16em; border-radius: .36em; background: rgb(255 241 210 / .72); display: flex; flex-direction: column; justify-content: center; gap: .2em; text-align: center; color: #0d3b34; }
+.back .lead { font-size: 1.12em; line-height: 1.12; font-weight: 700; text-wrap: balance; }
+.back .job { font-size: .98em; font-weight: 600; line-height: 1.1; color: #7a1c14; }
 .back .signs { inset: 12.55em 0 auto; height: 3.9em; display: flex; justify-content: center; align-items: center; gap: .7em; }
 /* like the plate on the bumper, only that you can press these */
 .back .signs a { display: flex; align-items: center; justify-content: center; gap: .32em; height: 2.3em; padding: .12em .62em 0; border-radius: .22em; font-size: 1.5em; font-weight: 800; line-height: 1; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
@@ -106,7 +107,9 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   .back .bulb :first-child { animation: squeeze 7s 3s infinite; }
   .back .horn:hover .bulb :first-child { animation: squeeze 7s; }
 }
-.back .led { left: 0; right: 0; bottom: calc(100% + 8.9em); width: 13.8em; margin: auto; padding: .35em 0 .1em; background: #120d08; color: #ffb52e; font-size: 1em; font-weight: 800; font-stretch: 125%; text-align: center; text-transform: uppercase; }
+/* in the painted pictures, the company goes over the city that is painted on the board */
+.back .led { left: 0; right: 0; bottom: calc(100% + 9em); width: 14em; height: 3em; margin: auto; padding-top: .3em; display: grid; place-content: center; background: #120d08; color: #ffb52e; font-weight: 800; font-stretch: 125%; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.back .led::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgb(18 13 8 / .4) 0 .04em, transparent .04em .135em), repeating-linear-gradient(rgb(18 13 8 / .4) 0 .04em, transparent .04em .135em); }
 
 /* A board: painted sheet metal with a line inside the edge, like a shop sign */
 .board { --bg: var(--green); --fg: #fff8e6; --line: #f4c542; --btn: #f4c542; --btnfg: #10261d; position: relative; width: min(100%, 31rem); background: var(--bg); color: var(--fg); padding: clamp(1.6rem, 3vw, 2.4rem); border-radius: 8px; }

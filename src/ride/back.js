@@ -12,9 +12,10 @@ const RED = "#d3261f", DARK = "#221a1f", CREAM = "#fff1d2", YEL = "#ffb81c", STE
  * where its back is. The page writes the name and the `words` itself, on this
  * part of it, so that they are sharp and can be read out (see ui/Back.jsx).
  * On the first screen the camera is `near` metres behind it, at eye height.
+ * `lift` is how far the wheels are off the road, so that they don't sink in.
  */
 export const BACK = {
-  x: -5.56, near: 5, eye: 2.15, words: WORDS,
+  x: -5.56, near: 5, eye: 2.15, lift: 0.02, words: WORDS,
   /** Where it is in a picture without a page around it: pixels for a metre, its middle, and the road under it. */
   fit: (w, h) => (w < h ? { m: w / 2.95, x: w / 2, y: h * 0.8 } : { m: h / 3.75, x: w * 0.6, y: h * 0.96 }),
 };
