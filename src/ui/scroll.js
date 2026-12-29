@@ -2,7 +2,7 @@ import { LAST } from "./stops";
 
 /* Where the page is, where the ride is, and how one follows from the other */
 
-// linger at each stop, drive in between. The way into the phone is one long even move.
+// linger at each stop, drive in between. The way past the bus is one long even move.
 const linger = (f) => f * 0.3 + f * f * f * (f * (f * 6 - 15) + 10) * 0.7;
 const share = (b0, f) => (b0 === 0 ? f * 0.8 + linger(f) * 0.2 : linger(f));
 

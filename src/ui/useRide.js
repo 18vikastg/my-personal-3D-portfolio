@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { WORDS } from "../ride/num";
 import { quiet } from "./calm";
 import { beatNow, leanAt, measure } from "./scroll";
 import { LAST } from "./stops";
@@ -8,15 +9,23 @@ export function cleanCompany(v) {
   return (v || "").replace(/[^\p{L}\p{N} &.+'-]/gu, "").replace(/\s+/g, " ").slice(0, 22);
 }
 
+/** Where on the screen the page wants the back of the bus: pixels for a metre, its middle, and the road under it. */
+function backOnPage() {
+  const el = document.querySelector(".back");
+  if (!el) return undefined;
+  const m = el.offsetWidth / WORDS.w;
+  return { m, x: el.offsetLeft + el.offsetWidth / 2, y: el.offsetTop + WORDS.top * m };
+}
+
 /** Ties the page's scroll to the ride and starts the 3D once the words are on screen. */
-export function useRide({ reel, onShop, onSignal }) {
+export function useRide({ reel, onShop }) {
   const canvas = useRef(null);
   const ride = useRef(null);
   const state = useRef({ beat: 0, lean: 1, company: "", signed: null, fix: null });
   const [mode, setMode] = useState("still"); // painted pictures, then "live" 3D, or a "film" of every stop where that doesn't work
   const [beat, setBeat] = useState(0);
   const calls = useRef({});
-  useEffect(() => { calls.current = { onShop, onSignal }; });
+  useEffect(() => { calls.current = { onShop }; });
 
   useEffect(() => {
     const st = state.current;
@@ -32,7 +41,7 @@ export function useRide({ reel, onShop, onSignal }) {
       setBeat(Math.round(b));
       document.documentElement.style.setProperty("--ride", (b / LAST).toFixed(4));
     };
-    const layout = () => { measure(); read(); };
+    const layout = () => { measure(); st.back = backOnPage(); read(); };
     const onScroll = () => { if (!tick) tick = requestAnimationFrame(() => { tick = 0; read(); }); };
     layout();
     const ro = new ResizeObserver(layout);
@@ -64,7 +73,6 @@ export function useRide({ reel, onShop, onSignal }) {
         const r = await startRide(canvas.current, st, q, {
           onFail: without,
           onShop: (id) => calls.current.onShop?.(id),
-          onSignal: () => calls.current.onSignal?.(),
         });
         if (!r) return;
         if (dead) { r.stop(); return; }

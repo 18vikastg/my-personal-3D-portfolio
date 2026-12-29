@@ -43,7 +43,7 @@ export function goTo(id, state) {
       return;
     }
     onTakeOver(stop, signal);
-    // the way through the phone and down the ghat get their time
+    // the way past the bus and down the ghat get their time
     const own = beat > from && from > beat - 1.2 && WAY[id]?.[0], seconds = (own || 3.1) * Math.min(1, 0.35 + Math.abs(beat - from) * 0.65) * (own ? 1 : Math.max(1, Math.abs(beat - from) * 0.75));
     const start = performance.now();
     let at = scrollY;

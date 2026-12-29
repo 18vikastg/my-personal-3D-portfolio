@@ -8,9 +8,16 @@
   --green: #0b5c3e;
   --gut: clamp(1rem, 4vw, 3.5rem);
   --ride: 0;
+  /* The first screen is the back of a bus. How high the bars above and below it are, how much is free in
+     between, how long a metre is there, and how far down the road is under the wheels */
+  --bar: 64px;
+  --foot: 64px;
+  --free: calc(100svh - var(--bar) - var(--foot));
+  --m: min(max(100vw / 2.95, min(130px, 100vw / 2.45)), max(var(--free) / 3.2, min(var(--free) / 1.85, 190px)));
+  --road: calc(var(--bar) + var(--free) / 2 + min(1.7 * var(--m), .633 * var(--m) + var(--free) / 3));
 }
 * { box-sizing: border-box; }
-html { background: #b7d1bb; -webkit-text-size-adjust: 100%; }
+html { background: #aecdb8; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font-family: "Anek", "Anek Kannada", "Stand-in", system-ui, sans-serif; font-size: 1.125rem; line-height: 1.45; color: var(--ink); -webkit-font-smoothing: antialiased; }
 :lang(kn) { font-family: "Anek Kannada", "Anek", sans-serif; }
 h1, h2, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
@@ -23,6 +30,7 @@ a { color: inherit; }
 
 .skip { position: fixed; left: 1rem; top: -5rem; z-index: 60; background: #fff; color: #111; padding: .7rem 1rem; }
 .skip:focus { top: 1rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* The picture behind the page */
 .scene { position: fixed; inset: 0; height: 100lvh; overflow: hidden; }
@@ -34,6 +42,10 @@ a { color: inherit; }
 .still video.on { opacity: 1; }
 .scene.live .still { visibility: hidden; transition: visibility 0s .8s; }
 @media (max-aspect-ratio: 1/1) { .still { background-image: var(--t); } }
+/* the bus in this one is as large as the words on it: the wide picture shows 8.7 by 4.1 metres, the upright one 3.4 by 7.6 */
+.still[data-of="top"] { --wide: calc(8.7 * var(--m)); --high: calc(4.1 * var(--m)); --from: calc(var(--road) - 3.7 * var(--m)); background: #aecdb8 var(--w) 50% var(--from) / var(--wide) auto no-repeat; }
+.still[data-of="top"] video { inset: var(--from) auto auto calc(50% - var(--wide) / 2); width: var(--wide); height: var(--high); max-width: none; object-fit: fill; }
+@media (max-aspect-ratio: 4/5) { .still[data-of="top"] { --wide: calc(3.4 * var(--m)); --high: calc(7.6 * var(--m)); --from: calc(var(--road) - 5.3 * var(--m)); background-image: var(--t); } }
 @keyframes appear { from { opacity: 0; } }
 .over-shop, .over-shop main { cursor: pointer; }
 .only-s { display: none; }
@@ -64,21 +76,37 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .stop { min-height: 135svh; display: grid; align-items: center; padding: 6rem var(--gut); justify-items: start; }
 .stop.right { justify-items: end; }
 .stop.low { justify-items: center; align-items: center; }
-.hero { position: relative; color: #082b27; min-height: 233svh; align-items: start; padding-top: 0; }
-.hero > div { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 5rem 0 4.5rem; }
-/* mist behind the words, so they stay readable over the trees */
-.hero::before { content: ""; position: absolute; inset: 0 40% auto 0; height: 118svh; background: linear-gradient(90deg, rgb(226 238 214 / .72), rgb(226 238 214 / .5) 45%, transparent); -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
-.hero > div { position: relative; }
-.hero h1 { font-weight: 800; font-stretch: 125%; font-size: clamp(3.3rem, min(7.4vw, 13svh), 8.5rem); line-height: .82; letter-spacing: -.035em; margin-left: -.04em; white-space: nowrap; }
-.hero h1.long { font-size: clamp(2.8rem, min(5.3vw, 10svh), 6rem); line-height: .9; max-width: 7.4em; white-space: normal; text-wrap: balance; }
-.hero .lead { font-size: clamp(1.35rem, min(2.05vw, 3.6svh), 2.1rem); line-height: 1.2; font-weight: 600; max-width: 23ch; margin: clamp(1rem, 3svh, 1.9rem) 0 .8rem; text-wrap: pretty; }
-.hero .job { margin-bottom: 1.5rem; font-size: 1.2rem; font-weight: 600; }
-/* they step aside as the phone comes closer */
-@supports (animation-timeline: scroll()) {
-  .hero > div:not(:has(:focus-visible)) { animation: leave linear both; animation-timeline: scroll(); animation-range: 10svh 46svh; }
+.hero { min-height: 233svh; padding: 0; }
+
+/* What is painted on the back of the bus, in tenths of a metre. The 3D world moves all of it along with the bus (see ui/Back.jsx) */
+.back { position: fixed; z-index: 1; left: calc(50% - 1.15 * var(--m)); top: calc(var(--road) - 2.08 * var(--m)); width: calc(2.3 * var(--m)); height: calc(1.66 * var(--m)); font-size: calc(.1 * var(--m)); line-height: 1.15; transform-origin: 0 0; transition: opacity .35s, visibility .35s; will-change: transform; }
+.back.gone { opacity: 0; visibility: hidden; }
+.back > * { position: absolute; }
+.back h1 { inset: .5em 0 auto; }
+.back h1 svg { display: block; width: 100%; overflow: visible; font-weight: 800; user-select: none; -webkit-user-select: none; }
+.back .deep { fill: #3b0d10; }
+.back .rim { fill: none; stroke: #fff1d2; stroke-width: 3.2; stroke-linejoin: round; }
+.back .tin { inset: 6.22em 1.7em auto; height: 5.35em; display: flex; flex-direction: column; justify-content: center; gap: .22em; text-align: center; color: #0d3b34; }
+.back .lead { font-size: 1.15em; line-height: 1.13; font-weight: 700; text-wrap: balance; }
+.back .job { font-weight: 600; line-height: 1.1; color: #7a1c14; }
+.back .signs { inset: 12.55em 0 auto; height: 3.9em; display: flex; justify-content: center; align-items: center; gap: .7em; }
+/* like the plate on the bumper, only that you can press these */
+.back .signs a { display: flex; align-items: center; justify-content: center; gap: .32em; height: 2.3em; padding: .12em .62em 0; border-radius: .22em; font-size: 1.5em; font-weight: 800; line-height: 1; text-decoration: none; text-transform: uppercase; white-space: nowrap; }
+.back .signs .horn { background: #ffc21f; color: #1b1012; box-shadow: inset 0 0 0 .07em #ffc21f, inset 0 0 0 .14em #1b1012, 0 .12em 0 #a8670a; }
+.back .signs .paper { height: 2.875em; font-size: 1.2em; font-weight: 700; background: #fff1d2; color: #7a1c14; box-shadow: inset 0 0 0 .09em #fff1d2, inset 0 0 0 .17em #7a1c14, 0 .15em 0 #b99b66; }
+.back .signs a:hover { filter: brightness(1.08); }
+.back .signs a:active { translate: 0 .1em; box-shadow: inset 0 0 0 .07em currentColor; }
+.back .signs a:focus-visible { outline: .14em solid #fff; outline-offset: .1em; box-shadow: 0 0 0 .4em #111; }
+.back .bulb { width: 1.75em; margin-top: -.2em; fill: currentColor; overflow: visible; }
+/* somebody squeezes it now and then, so you know what it is for */
+.back .bulb :first-child { transform-origin: 15px 14px; }
+.back .horn:active .bulb :first-child { transform: scale(.7, 1.12); }
+@keyframes squeeze { 0%, 3%, 6%, 9%, 100% { transform: none; } 1.5%, 7.5% { transform: scale(.7, 1.12); } }
+@media (prefers-reduced-motion: no-preference) {
+  .back .bulb :first-child { animation: squeeze 7s 3s infinite; }
+  .back .horn:hover .bulb :first-child { animation: squeeze 7s; }
 }
-@keyframes leave { to { opacity: 0; pointer-events: none; } }
-.fornote { margin-top: 1rem; font-weight: 700; }
+.back .led { left: 0; right: 0; bottom: calc(100% + 8.9em); width: 13.8em; margin: auto; padding: .35em 0 .1em; background: #120d08; color: #ffb52e; font-size: 1em; font-weight: 800; font-stretch: 125%; text-align: center; text-transform: uppercase; }
 
 /* A board: painted sheet metal with a line inside the edge, like a shop sign */
 .board { --bg: var(--green); --fg: #fff8e6; --line: #f4c542; --btn: #f4c542; --btnfg: #10261d; position: relative; width: min(100%, 31rem); background: var(--bg); color: var(--fg); padding: clamp(1.6rem, 3vw, 2.4rem); border-radius: 8px; }
@@ -106,7 +134,6 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 .btn.ghost { background: transparent; color: inherit; border-color: currentColor; }
 .btn:hover { filter: brightness(1.12); }
 .btn:disabled { opacity: .6; }
-.hero .btn.ghost { background: rgb(255 245 223 / .5); }
 
 /* The year, on a bus ticket stuck to the board */
 .board .ticket { position: absolute; right: 1.5rem; top: -1.05rem; background: #fff2d3; color: #7a1c14; font-weight: 700; font-size: 1.02rem; line-height: 1; padding: .62rem 1rem .46rem; transform: rotate(2.2deg); font-variant-numeric: tabular-nums; -webkit-mask: radial-gradient(circle at 0 50%, #0000 .3rem, #000 .33rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 .3rem, #000 .33rem) right / 51% 100% no-repeat; mask: radial-gradient(circle at 0 50%, #0000 .3rem, #000 .33rem) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 .3rem, #000 .33rem) right / 51% 100% no-repeat; }
@@ -269,9 +296,7 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 /* Upright screens: the picture on top, the words below it */
 @media (max-aspect-ratio: 1/1) {
   .stop { align-items: end; padding-bottom: calc(17.5svh + 6rem); min-height: 135svh; }
-  .hero { min-height: 233svh; align-items: start; padding-bottom: 0; }
-  .hero::before { inset: 0 0 auto; height: 62svh; -webkit-mask-image: none; mask-image: none; background: linear-gradient(rgb(226 238 214 / .8), rgb(226 238 214 / .62) 60%, transparent); }
-  .hero > div { justify-content: flex-start; padding-top: 5rem; }
+  .hero { min-height: 233svh; padding: 0; }
   .stop.low { align-items: end; }
   .board.bare { margin-top: 0; }
   .board.street { width: min(100%, 36rem); }
@@ -291,11 +316,6 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   body { font-size: 1.0625rem; line-height: 1.4; }
   .hide-s { display: none !important; }
   .only-s { display: inline; }
-  .hero > div { padding-top: 4.4rem; }
-  .hero h1 { font-size: 14.6vw; }
-  .hero h1.long { font-size: 11.2vw; max-width: none; }
-  .hero .lead { max-width: 31ch; font-size: 1.2rem; margin-block: .75rem .4rem; }
-  .hero .job { font-size: 1.0625rem; margin-bottom: .8rem; }
   .board { padding: 1.35rem 1.3rem; }
   .board h2 { font-size: 1.8rem; margin-bottom: .7rem; }
   .plate { font-size: .95rem; }
@@ -347,10 +367,6 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   body { font-size: 1.0625rem; line-height: 1.36; }
   .bar { padding-block: .55rem; }
   .route { --h: 54px; }
-  .hero > div { padding: 3.4rem 0 3.6rem; }
-  .hero h1, .hero h1.long { font-size: 2.9rem; }
-  .hero .lead { max-width: 28ch; margin: .6rem 0 .35rem; font-size: 1.15rem; }
-  .hero .job { margin-bottom: .7rem; font-size: 1rem; }
   .board { padding: 1.2rem 1.5rem 1.15rem; }
   .board h2 { font-size: 1.65rem; margin-bottom: .55rem; }
   .board p + p, .board p + .row, .board p + .btn, .board p + ul, .board p + .batch, .board p + .repair { margin-top: .55rem; }
@@ -363,4 +379,6 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
   main, .route .drive i { animation: none; transition: none; }
   .still, .scene canvas { animation: none; transition: none; }
 }
-@media print { .scene, .bar, .route { display: none; } .stop { min-height: 0; padding: 1rem 0; } }
+@media (max-width: 760px) { :root { --bar: 60px; --foot: 60px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { :root { --bar: 50px; --foot: 54px; } }
+@media print { .scene, .bar, .route { display: none; } .hero { min-height: 0; } .back { position: static; height: auto; } .stop { min-height: 0; padding: 1rem 0; } }

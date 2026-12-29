@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { ROUTE } from "../ride/route";
 import { LOOP } from "./loop";
 
+/** Upright screens get a picture of their own. At the start, where the back of the bus is in both, only narrow ones need it. */
+const upright = (id) => matchMedia(`(max-aspect-ratio: ${id === "top" ? "4/5" : "1/1"})`).matches;
+
 /** One stop: painted, and `moving` where that is wanted. `as` is what it is at the moment: "on", the one that "was", or the "next". */
 function Picture({ id, as, moving, onReady }) {
   const film = useRef(null);
@@ -24,9 +27,9 @@ function Picture({ id, as, moving, onReady }) {
   }, [on, asked]);
   const round = (v) => { v.currentTime = LOOP.arrive + LOOP.blend; };
   return (
-    <div className={`still ${as}`} style={painted ? { "--w": `url(/stills/${id}-wide.webp)`, "--t": `url(/stills/${id}-tall.webp)` } : undefined}>
+    <div className={`still ${as}`} data-of={id} style={painted ? { "--w": `url(/stills/${id}-wide.webp)`, "--t": `url(/stills/${id}-tall.webp)` } : undefined}>
       {moving && asked && (
-        <video ref={film} className={rolling ? "on" : undefined} src={`/loops/${id}-${matchMedia("(max-aspect-ratio: 1/1)").matches ? "tall" : "wide"}.mp4`} preload="auto" muted playsInline
+        <video ref={film} className={rolling ? "on" : undefined} src={`/loops/${id}-${upright(id) ? "tall" : "wide"}.mp4`} preload="auto" muted playsInline
           onPlaying={(e) => { if (!rolling && painted) round(e.currentTarget); setRolling(true); }} onCanPlayThrough={onReady}
           onEnded={(e) => { round(e.currentTarget); e.currentTarget.play().catch(() => {}); }} onError={() => setPainted(true)} />
       )}
