@@ -25,12 +25,16 @@ export function goTo(id, state) {
   halt();
   history.replaceState(null, "", id === "top" ? location.pathname + location.search : `#${id}`);
   const beat = STOP[id], from = beatNow(), far = Math.abs(beat - from) > 2.2;
-  if (calm() || !state?.running) {
-    scrollTo({ top: scrollFor(beat), behavior: calm() || far ? "auto" : "smooth" });
-    return Promise.resolve(true);
-  }
+  const jump = () => scrollTo({ top: scrollFor(beat), behavior: calm() || far ? "auto" : "smooth" });
+  const films = calm() || !state?.running, behind = films && beat === 1 && from < 0.3 && state?.leave;
+  if (films && !behind) { jump(); return Promise.resolve(true); }
   trip = new AbortController();
   const { signal } = trip, stop = trip.abort.bind(trip), root = document.documentElement;
+  // in the films too, the bus has to let you pass first
+  if (behind) {
+    onTakeOver(stop, signal);
+    return behind(signal).then((ok) => { if (ok) jump(); stop(); return ok; });
+  }
   return new Promise((done) => {
     signal.addEventListener("abort", () => done(false));
     if (far) {
@@ -43,7 +47,7 @@ export function goTo(id, state) {
       return;
     }
     onTakeOver(stop, signal);
-    // the way through the phone and down the ghat get their time
+    // the way past the bus and down the ghat get their time
     const own = beat > from && from > beat - 1.2 && WAY[id]?.[0], seconds = (own || 3.1) * Math.min(1, 0.35 + Math.abs(beat - from) * 0.65) * (own ? 1 : Math.max(1, Math.abs(beat - from) * 0.75));
     const start = performance.now();
     let at = scrollY;

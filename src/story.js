@@ -36,15 +36,15 @@ export const me = {
 export const meta = {
   title: "Vikas T G, software engineer in Bengaluru",
   description: "I grew up fixing phones in a village of 400 people. Now 3,000+ people work on software I built. Take the bus from there to here.",
-  card: "A hand holds a keypad phone up to a monsoon sky. Its small green screen shows a bus and one bar of signal.",
+  card: "The back of a red bus on a wet village road. The name Vikas T G is painted on it, and a boy in a yellow shirt waves from the back window.",
 };
 
-/** The first screen. The phone's own screen shows capitals, digits and . , ! ? - only. */
+/** The first screen: what is painted on the back of the bus, under your name. `phone` is on the screen of the phone you repair, in capitals. */
 export const start = {
   lead: "I grew up fixing phones in a village of 400 people. Now 3,000+ people work on software I built.",
   job: "Software engineer at Pivot Path, Bengaluru",
-  go: "Get on the bus",
-  phone: { none: "NO NETWORK", some: "1 BAR!", then: "SCROLL DOWN", name: "VIKAS T G" },
+  go: "Sound horn",
+  phone: "VIKAS T G",
   // only on the plain page, after the job
   facts: "I built the first version of Pivot MES, which 3,000+ people now use in pharmaceutical plants. I’m open to relocating, and Germany is high on my list.",
 };
@@ -306,7 +306,7 @@ export const reels = [
  */
 export const captions = {
   stops: {
-    top: ["No network", "Growing up in a village of 400"],
+    top: ["My portfolio", "is a bus ride"],
     home: ["Home", "Talkalkoppa, Karnataka"],
     phones: ["Phone broken?", "Ask Vikas"],
     school: ["School", "Nisarani, until 2020"],

@@ -7,13 +7,13 @@
     <meta name="theme-color" content="#7fae9f" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preload" as="image" href="/stills/top-wide.webp" type="image/webp" media="(min-aspect-ratio: 1/1)" fetchpriority="high" />
-    <link rel="preload" as="image" href="/stills/top-tall.webp" type="image/webp" media="(max-aspect-ratio: 1/1)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/stills/top-wide.webp?v=%VITE_DRAWN%" type="image/webp" media="(min-aspect-ratio: 4/5)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/stills/top-tall.webp?v=%VITE_DRAWN%" type="image/webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high" />
     <link rel="preload" as="font" href="/src/fonts/anek-latin.woff2" type="font/woff2" crossorigin />
   </head>
   <body>
     <div id="root"></div>
-    <noscript><style>.scene canvas { display: none; }</style></noscript>
+    <noscript><style>.scene canvas { display: none; } .back { position: absolute; }</style></noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

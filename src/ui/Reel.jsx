@@ -18,7 +18,9 @@ export default function Reel({ state, live, shape, onTap, children }) {
       st.beat = ride.beat(t);
       const step = ride.fix(t);
       if (step !== (st.fix?.step || 0)) st.fix = step ? { step } : null;
-      st.horns = ride.horns(t);
+      const horns = ride.horns(t);
+      if (horns > (st.horns || 0)) st.horn = 1;
+      st.horns = horns;
       setTime(t);
     };
     if (new URLSearchParams(location.search).has("hold")) { window.reelAt = at; return; }

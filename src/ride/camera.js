@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { GHAT, beside, clamp, ghat, mix, smooth } from "./kit";
+import { GHAT, LANE, beside, clamp, ghat, mix, road, smooth } from "./kit";
+import { BACK } from "./back";
 import { CUT, ROUTE, STOP } from "./route";
 import { CAMPUS, leadAt } from "./scenes/campus";
 import { shopX } from "./scenes/street";
@@ -25,7 +26,8 @@ const floor = (f, mood, x, up = 2, to = 1.75) => {
  * "along" counts from the start of the road, or from the bus where `ride` is true.
  */
 const shots = {
-  top: { s: 57, cam: [67, 9.4, 29], look: [63.5, 7.4, -20], fov: 42, side: 0.62, mood: "monsoon", tall: { s: 61, cam: [66, 9.4, 29], look: [62.5, 7.4, -20] } },
+  // right behind it. Where on the screen the back of the bus is, says the page: the words are painted on it (see `own`)
+  top: { s: LANE, cam: [BACK.x - BACK.near, BACK.eye, 0], look: [BACK.x, BACK.eye, 0], fov: 46, side: 0, mood: "behind", ride: true },
   home: { s: 98, cam: [121, 7.6, 15], look: [114.5, 2.9, -14], fov: 42, side: 0.8, mood: "clearing", tall: { cam: [118.5, 7, 21], look: [118.6, 3.2, -14] } },
   phones: { s: 106, cam: [123.2, 2.5, -7.2], look: [121.4, 1.9, -14.4], fov: 40, side: -0.85, mood: "clearing", tall: { cam: [122.6, 2.5, -6.4], look: [121.9, 1.9, -14.4] } },
   school: { s: 181, cam: [203.5, 5, 9.5], look: [197.5, 3.7, -16], fov: 44, side: 0.8, mood: "clearing", tall: { cam: [198, 5.2, 13], look: [196.2, 3.4, -16] } },
@@ -76,15 +78,11 @@ const SPAN = 48;
 /** Goes along at one speed, and brakes at the end. */
 const brake = (k, from = 0.6) => { const v = 2 / (1 + from); return k < from ? v * k : 1 - (v * (1 - Math.min(1, k)) ** 2) / (2 * (1 - from)); };
 
-/** The first stretch, to the first stop: into the phone, then the picture sharpens step by step. */
-const DIVE = 0.4;
-const SHARPEN = [[0.47, 1, 0], [0.54, 1.5, 0.55], [0.61, 2.2, 1], [0.69, 4.2, 1.7]];
-
 /**
  * Fills `out` with the shot at a point on the ride.
- *   dive  0 to 1 while the camera goes into the phone, otherwise -1
- *   dots  how coarse the picture is just after that, otherwise null
- *   ease  how much of the room for the words to keep
+ *   own   1 while the picture is laid out around the back of the bus, 0 where the words have a board of their own
+ *   run   how fast the country goes by while the bus stays where it is, and `aside` how far the bus has moved over
+ *   thick how thick the mist is that they drive through
  *   veil  what is passing in front of the lens, and `wipe` how far it has come (see veil.js)
  * With a `shop`, the bus waits in front of that one, counted from 0. Without, the view is down the whole street.
  * `far` stays outside the stall, where all of it is in the picture.
@@ -94,28 +92,12 @@ export function shotAt(beat, out, tall = false, { shop = null, far = false } = {
   if (shop !== null) list[STOP.work].s = (tall ? atShop.tall.s : atShop.s) + shopX(shop) - shopX(0);
   const b = clamp(beat, 0, list.length - 1);
   const i = Math.min(Math.floor(b), list.length - 2), t = b - i, A = list[i], B = list[i + 1];
-  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, dive: -1, dots: null, ease: 1, inside: false, span: SPAN });
+  Object.assign(out, { a: A.mood, b: B.mood, t: smooth(0.12, 0.88, t), veil: null, wipe: 0, own: 0, run: 0, aside: 0, thick: 0, inside: false, span: SPAN });
 
   /** Goes straight from one place to another, each given as [along, height, sideways]. */
   const line = (to, p, q, k) => beside(mix(p[0], q[0], k), mix(p[2], q[2], k), mix(p[1], q[1], k), to);
   const world = (shot, p) => [shot.s + p[0], p[1], p[2]];
 
-  if (ROUTE[i] === "top") {
-    // hold the wide view of the village until the camera is through the glass
-    const k = smooth(DIVE + 0.1, 1, t);
-    line(out.cam, world(A, A.cam), world(B, B.cam), k);
-    line(out.look, world(A, A.look), world(B, B.look), k);
-    out.s = mix(A.s, B.s, k);
-    out.fov = mix(A.fov, B.fov, k);
-    out.t = smooth(0.62, 1, t);
-    if (t < DIVE) { out.dive = t / DIVE; out.side = A.side; out.ease = 1 - smooth(0.05, 0.5, out.dive); }
-    else {
-      const step = SHARPEN.find(([end]) => t < end);
-      out.dots = step ? { zoom: step[1], tone: step[2] } : null;
-      out.side = B.side; out.ease = smooth(0.7, 1, t);
-    }
-    return out;
-  }
   if (CUT.has(ROUTE[i])) return acrossCut[ROUTE[i]](t, A, B, out, { line, world, tall });
   if (!far && (ROUTE[i] === "work" || ROUTE[i] === "reels")) {
     // up to the stall first, until all of it is in the picture, and then in to the phone; and out again the same way
@@ -206,8 +188,59 @@ const downhill = (k) => {
   return top + ((gate - top) * (i + (t - when[i]) / (when[i + 1] - when[i]))) / n;
 };
 
+/** A smooth way through places, each given as [when, x, y, z]. It starts and ends at rest. */
+function through(keys, t, to) {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1][0]) i++;
+  const a = keys[i], b = keys[i + 1], h = b[0] - a[0], k = clamp((t - a[0]) / h), k2 = k * k, k3 = k2 * k;
+  const slope = (n, j) => {
+    const p = keys[n - 1], q = keys[n], r = keys[n + 1];
+    if (!p || !r) return 0;
+    const d0 = q[0] - p[0], d1 = r[0] - q[0];
+    return (((q[j] - p[j]) / d0) * d1 + ((r[j] - q[j]) / d1) * d0) / (d0 + d1);
+  };
+  const at = (j) => a[j] * (2 * k3 - 3 * k2 + 1) + h * slope(i, j) * (k3 - 2 * k2 + k) + b[j] * (3 * k2 - 2 * k3) + h * slope(i + 1, j) * (k3 - k2);
+  return to.set(at(1), at(2), at(3));
+}
+/** From the bus to the world, and back. The bus leans with the road, so that nothing jumps where one road takes over from the other. */
+const frame = new THREE.Object3D();
+const onBus = (s, aside) => {
+  beside(s, road.lane(s) - aside, 0, frame.position);
+  frame.rotation.set(0, road.yaw(s), Math.atan(road.dy(s)));
+  frame.updateMatrixWorld();
+  return frame;
+};
+
+/**
+ * Past the bus, as seen from the bus: when, how far ahead of its middle, how high, and how far to its right.
+ * It swings out, goes along the side with the name on it, and then the village is there.
+ */
+const PASS = {
+  cut: 0.2, from: 44,
+  cam: [[0, BACK.x - BACK.near, BACK.eye, 0], [0.2, -9.9, 2.45, 3.5], [0.42, -3.6, 3.1, 8.6], [0.7, 10.5, 5.4, 13]],
+  look: [[0, BACK.x, BACK.eye, 0], [0.2, -3, 2.05, 0.7], [0.42, 1.2, 2.1, -0.6], [0.7, 9.4, 2.7, -8]],
+};
+
 /** The stretches where the ride changes places behind something that passes the lens. */
 const acrossCut = {
+  /** The bus moves over and lets you pass. In the thick of the mist, where there is nothing but the bus, the road becomes the one through the village. */
+  top(t, A, B, out) {
+    const { cut, from: start } = PASS, here = t < cut, last = { cam: [1], look: [1] };
+    out.s = here ? A.s : mix(start, B.s, 1 - (1 - (t - cut) / (1 - cut)) ** 1.7);
+    out.run = here ? 1 : 0;
+    out.aside = 1.05 * smooth(0, 0.15, t) * (1 - smooth(0.4, 0.72, t));
+    out.thick = smooth(0.05, 0.18, t) * (1 - smooth(0.21, 0.52, t));
+    // the last place on the way is the view of the village
+    onBus(B.s, 0);
+    for (const f of ["cam", "look"]) last[f].push(...frame.worldToLocal(beside(B.s + B[f][0], B[f][2], B[f][1], to)).toArray());
+    onBus(out.s, out.aside);
+    for (const f of ["cam", "look"]) frame.localToWorld(through([...PASS[f], last[f]], t, out[f]));
+    out.own = 1 - smooth(0.04, 0.5, t);
+    out.fov = mix(A.fov, B.fov, smooth(0.1, 0.7, t));
+    out.side = B.side * smooth(0.6, 1, t);
+    out.t = smooth(0.22, 0.9, t);
+    return out;
+  },
   /** From the school into the clouds, and out on the ghat: twice round, down to the college gate. */
   school(t, A, B, out, { line, world, tall }) {
     const cut = 0.24;

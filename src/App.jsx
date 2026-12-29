@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { horn, soundFrame, soundOn } from "./ride/sound";
 import { STOP, WAY } from "./ride/route";
-import { me, reels, shops, signs, start } from "./story";
+import { me, reels, shops, signs } from "./story";
 import { cleanCompany, useRide } from "./ui/useRide";
+import Back from "./ui/Back";
 import Batch from "./ui/Batch";
 import { calm } from "./ui/calm";
 import { goTo } from "./ui/goTo";
@@ -11,6 +12,7 @@ import Pictures from "./ui/Pictures";
 import Reel from "./ui/Reel";
 import Repair from "./ui/Repair";
 import Route from "./ui/Route";
+import { scrollFor } from "./ui/scroll";
 import Shop from "./ui/Shop";
 import Shops from "./ui/Shops";
 import { near, stops } from "./ui/stops";
@@ -35,8 +37,7 @@ export default function App({ reel = "" }) {
   const [shopId, setShopId] = useState(null);
   const [company, setCompany] = useState("");
   const [sound, setSound] = useState(false);
-  const [found, setFound] = useState(false);
-  const { canvas, ride, state, mode, beat } = useRide({ reel, onShop: setShopId, onSignal: () => setFound(true) });
+  const { canvas, ride, state, mode, beat } = useRide({ reel, onShop: setShopId });
   const tour = useTour(state), here = near(beat);
   const shop = useMemo(() => shops.find((s) => s.id === shopId) || null, [shopId]);
 
@@ -44,11 +45,10 @@ export default function App({ reel = "" }) {
   useEffect(() => { state.current.company = company; }, [company, state]);
   useEffect(() => {
     const id = location.hash.slice(1);
-    if (stops.some((s) => s.id === id)) requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
+    if (stops.some((s) => s.id === id)) requestAnimationFrame(() => scrollTo(0, scrollFor(STOP[id])));
   }, []);
 
   const goAlong = useCallback((i) => { state.current.shop = i; state.current.cue = performance.now(); }, [state]);
-  const toot = useCallback(() => { horn(); state.current.horn = 1; }, [state]);
   const toggleSound = () => { soundOn(!sound); setSound(!sound); };
   const onReelTap = useCallback(() => {
     ride.current?.start();
@@ -61,8 +61,15 @@ export default function App({ reel = "" }) {
     const id = setInterval(() => soundFrame(state.current), 60);
     return () => clearInterval(id);
   }, [sound, state]);
-  const { stop: getOff, start: getOn } = tour;
+  const { riding, stop: getOff, start: getOn } = tour;
   const go = useCallback((id) => { getOff(); goTo(id, state.current); }, [getOff, state]);
+  /** At the start the bus is in the way, and moves over for whoever honks. */
+  const stuck = beat === 0, toot = useCallback(() => {
+    horn();
+    state.current.horn = 1;
+    if (!stuck || riding) return;
+    if (mode !== "still" && !calm()) getOn(); else go(stops[1].id);
+  }, [state, stuck, riding, mode, getOn, go]);
   useEffect(() => {
     // H honks, the arrow keys go one stop back or on
     const key = (e) => {
@@ -77,17 +84,12 @@ export default function App({ reel = "" }) {
 
   const scene = (
     <div className={mode === "live" ? "scene live" : "scene"} aria-hidden="true">
-      <Pictures beat={beat} live={mode === "live"} moving={mode === "film"} />
+      <Pictures state={state} beat={beat} live={mode === "live"} moving={mode === "film"} />
       <canvas ref={canvas} />
     </div>
   );
   if (reel) return <Reel state={state} live={mode === "live"} shape={reel} onTap={onReelTap}>{scene}</Reel>;
 
-  const bars = beat === 0 ? Number(found) : here.signal;
-  const board = (e) => {
-    e.preventDefault();
-    if (mode !== "still" && !calm()) getOn(); else go(stops[1].id);
-  };
   const nextShop = () => setShopId(shops[(shops.findIndex((s) => s.id === shopId) + 1) % shops.length].id);
 
   const extras = {
@@ -109,7 +111,7 @@ export default function App({ reel = "" }) {
         <a className="skip" href="/facts">Skip the ride and read the facts</a>
         <div className="who">
           <a className="plate" href="#top" onClick={(e) => { e.preventDefault(); go("top"); }} aria-label={`${me.plate}, back to the start`}>{me.plate}</a>
-          <Signal bars={bars} />
+          <Signal bars={here.signal} />
         </div>
         <nav aria-label="Quick links">
           <button onClick={toggleSound} aria-pressed={sound} className="hide-s">{sound ? "Sound off" : "Sound on"}</button>
@@ -120,19 +122,10 @@ export default function App({ reel = "" }) {
 
       <main
         onPointerMove={(e) => ride.current?.hover(e.clientX, e.clientY)}
-        onClick={(e) => { if (!e.target.closest(".board, .hero > *")) ride.current?.tap(e.clientX, e.clientY); }}
+        onClick={(e) => { if (!e.target.closest(".board, .back")) ride.current?.tap(e.clientX, e.clientY); }}
       >
         <section data-beat="0" id="top" className="stop hero">
-          <div>
-            <h1 className={me.name.length > 12 ? "long" : undefined}>{me.name}</h1>
-            <p className="lead">{start.lead}</p>
-            <p className="job">{start.job}</p>
-            <div className="row">
-              <a className="btn" href={`#${stops[1].id}`} onClick={board}>{start.go}</a>
-              <a className="btn ghost" href={me.resume}>Résumé</a>
-            </div>
-            {company && <p className="fornote">This bus is going to {company}.</p>}
-          </div>
+          <Back state={state} live={mode === "live"} on={stuck} company={mode === "live" ? "" : company} onHorn={(e) => { e.preventDefault(); toot(); }} />
         </section>
 
         {stops.slice(1).map((s) => (
