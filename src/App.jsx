@@ -61,15 +61,15 @@ export default function App({ reel = "" }) {
     const id = setInterval(() => soundFrame(state.current), 60);
     return () => clearInterval(id);
   }, [sound, state]);
-  const { stop: getOff, start: getOn } = tour;
+  const { riding, stop: getOff, start: getOn } = tour;
   const go = useCallback((id) => { getOff(); goTo(id, state.current); }, [getOff, state]);
   /** At the start the bus is in the way, and moves over for whoever honks. */
   const stuck = beat === 0, toot = useCallback(() => {
     horn();
     state.current.horn = 1;
-    if (!stuck) return;
+    if (!stuck || riding) return;
     if (mode !== "still" && !calm()) getOn(); else go(stops[1].id);
-  }, [state, stuck, mode, getOn, go]);
+  }, [state, stuck, riding, mode, getOn, go]);
   useEffect(() => {
     // H honks, the arrow keys go one stop back or on
     const key = (e) => {
