@@ -2,6 +2,7 @@
 // can't draw the 3D world themselves. Wide and upright, like the stills.
 //   npm run loops              all of them
 //   npm run loops home film    only these stops
+//   npm run loops pass         only the bus that lets you pass, on the way from the first screen
 import { spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { cpus } from "node:os";
@@ -29,11 +30,11 @@ const site = server.resolvedUrls.local[0];
 const { pace } = await server.ssrLoadModule("/src/ui/goTo.js");
 const only = process.argv.slice(2), ids = ROUTE.filter((id) => !only.length || only.includes(id));
 
-/** Makes a small film of the pictures it gets, `long` in seconds, whose end runs into the part that goes round. */
+/** Makes a small film of the pictures it gets. If it is `long` seconds and goes round, its end runs into the beginning of that part. */
 function encode(file, long) {
   const from = count(arrive), over = count(blend);
   const ffmpeg = spawn("ffmpeg", ["-v", "error", "-y", "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", `${FPS}`, "-i", "-",
-    "-filter_complex", `[0]split[a][b];[b]trim=start_frame=${from}:end_frame=${from + over},setpts=PTS-STARTPTS[head];[a][head]xfade=transition=fade:duration=${blend}:offset=${long - blend},format=yuv420p[v]`,
+    "-filter_complex", long ? `[0]split[a][b];[b]trim=start_frame=${from}:end_frame=${from + over},setpts=PTS-STARTPTS[head];[a][head]xfade=transition=fade:duration=${blend}:offset=${long - blend},format=yuv420p[v]` : "[0]format=yuv420p[v]",
     "-map", "[v]", "-c:v", "libx264", "-preset", "slow", "-tune", "animation", "-crf", "32", "-profile:v", "main", "-force_key_frames", `${arrive + blend}`, "-movflags", "+faststart", file], { stdio: ["pipe", "inherit", "inherit"] });
   const done = new Promise((ok, no) => { ffmpeg.on("error", no); ffmpeg.on("close", (code) => (code ? no(new Error(`ffmpeg stopped with ${code}`)) : ok())); });
   return { add: (jpg) => new Promise((ok) => { ffmpeg.stdin.write(jpg, ok); }), end: () => { ffmpeg.stdin.end(); return done; } };
@@ -53,16 +54,37 @@ async function film(id, shape, page) {
   await out.end();
 }
 
+/** The bus lets you pass: the first screen itself with the words on it, up to where the film of the first stop begins. */
+async function pass(shape, page) {
+  const { w, up } = START[shape], [width, height] = START_SIZES[shape], way = WAY[ROUTE[1]][0], shots = [];
+  await page.goto(`${site}?hold&q=high`);
+  await page.waitForFunction(() => window.ride, null, { timeout: 120000 });
+  // another height for the page makes it measure again where the bus has to be
+  await page.addStyleTag({ content: `:root { --m: ${width / w}px; --road: ${(up * width) / w}px; } main { padding-bottom: 1px; } .bar, .route, .stop:not(#top) { visibility: hidden; } .scene canvas { opacity: 1; transition: none; } .bulb * { animation: none !important; }` });
+  await page.evaluate(async () => { window.leanAt = (await import("/src/ui/scroll.js")).leanAt; await document.fonts.ready; await new Promise((ok) => setTimeout(ok, 300)); });
+  for (let i = 0; i < count(way - arrive); i++) {
+    await page.evaluate(([beat, dt]) => { Object.assign(window.ride.state, { beat, snap: true, clean: true, lean: window.leanAt(beat) }, dt ? {} : { horn: 1 }); window.ride.frame(dt); }, [pace(i / FPS / way), i ? 1 / FPS : 0]);
+    shots.push(await page.screenshot({ type: "jpeg", quality: 92 }));
+  }
+  const out = encode(`public/loops/pass-${shape}.mp4`);
+  for (const jpg of shots) await out.add(jpg);
+  await out.end();
+}
+
 await mkdir("public/loops", { recursive: true });
 const jobs = Object.keys(SIZES).flatMap((shape) => ids.map((id) => [id, shape]));
+if (!only.length || only.includes("pass")) jobs.push(...Object.keys(SIZES).map((shape) => ["pass", shape]));
 // a browser draws one picture after the other, so take a few of them
 await Promise.all(Array.from({ length: Math.min(4, Math.max(1, cpus().length - 1)) }, async () => {
   const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
   for (let job; (job = jobs.shift());) {
-    const [id, shape] = job, [width, height] = id === "top" ? START_SIZES[shape] : SIZES[shape], page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(`${site}tools/shot.html?q=high`);
-    await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
-    await film(...job, page);
+    const [id, shape] = job, [width, height] = (id === "top" || id === "pass" ? START_SIZES : SIZES)[shape], page = await browser.newPage({ viewport: { width, height } });
+    if (id === "pass") await pass(shape, page);
+    else {
+      await page.goto(`${site}tools/shot.html?q=high`);
+      await page.waitForFunction(() => window.ready, null, { timeout: 120000 });
+      await film(...job, page);
+    }
     await page.close();
     console.log(job.join(" "));
   }

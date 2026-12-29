@@ -84,7 +84,7 @@ export default function App({ reel = "" }) {
 
   const scene = (
     <div className={mode === "live" ? "scene live" : "scene"} aria-hidden="true">
-      <Pictures beat={beat} live={mode === "live"} moving={mode === "film"} />
+      <Pictures state={state} beat={beat} live={mode === "live"} moving={mode === "film"} />
       <canvas ref={canvas} />
     </div>
   );

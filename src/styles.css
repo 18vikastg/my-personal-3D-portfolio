@@ -80,7 +80,7 @@ main { position: relative; z-index: 2; transition: opacity .22s; }
 
 /* What is painted on the back of the bus, in tenths of a metre. The 3D world moves all of it along with the bus (see ui/Back.jsx) */
 .back { position: fixed; z-index: 1; left: calc(50% - 1.15 * var(--m)); top: calc(var(--road) - 2.08 * var(--m)); width: calc(2.3 * var(--m)); height: calc(1.66 * var(--m)); font-size: calc(.1 * var(--m)); line-height: 1.15; transform-origin: 0 0; transition: opacity .35s, visibility .35s; will-change: transform; }
-.back.gone { opacity: 0; visibility: hidden; }
+.back.gone, .leaving .back { opacity: 0; visibility: hidden; }
 .back > * { position: absolute; }
 .back h1 { inset: .5em 0 auto; }
 .back h1 svg { display: block; width: 100%; overflow: visible; font-weight: 800; user-select: none; -webkit-user-select: none; }
