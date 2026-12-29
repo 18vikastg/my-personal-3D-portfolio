@@ -1,3 +1,5 @@
+/** The address of a picture or a film of a stop. It is another one whenever they have been drawn again, because browsers keep them for a week. */
+export const drawn = (path) => `/${path}?v=${import.meta.env.VITE_DRAWN}`;
 /** The films of the stops, in seconds: the bus arrives, and then what goes on there goes round. At the end of each round it takes `blend` to run into the beginning. */
 export const LOOP = { arrive: 1.5, blend: 0.5 };
 /**

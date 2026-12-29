@@ -5,7 +5,7 @@ import { me, meta, start, shops, skills } from "../src/story.js";
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const url = `https://${me.site}`;
 
-export function head(page) {
+export function head(page, card) {
   const facts = page.includes("facts");
   const title = facts ? `${me.name}: just the facts` : meta.title;
   const about = facts ? `${start.job}. Experience, projects, research, skills and contact on one plain page.` : meta.description;
@@ -32,14 +32,14 @@ export function head(page) {
     <meta property="og:site_name" content="${esc(me.name)}" />
     <meta property="og:title" content="${esc(title)}" />
     <meta property="og:description" content="${esc(about)}" />
-    <meta property="og:image" content="${url}/og.jpg" />
+    <meta property="og:image" content="${url}/og.jpg?v=${card}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="${esc(meta.card)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${esc(title)}" />
     <meta name="twitter:description" content="${esc(about)}" />
-    <meta name="twitter:image" content="${url}/og.jpg" />
+    <meta name="twitter:image" content="${url}/og.jpg?v=${card}" />
     <script type="application/ld+json">${JSON.stringify(person).replace(/</g, "\\u003c")}</script>`;
 }
 

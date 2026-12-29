@@ -5,7 +5,9 @@ import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 import { build } from "vite";
 import react from "@vitejs/plugin-react";
+import { stamp } from "./drawn.js";
 
+stamp();
 const out = resolve("node_modules/.prerender");
 await build({ configFile: false, logLevel: "error", publicDir: false, plugins: [react()], build: { ssr: "src/prerender.jsx", outDir: out, emptyOutDir: true } });
 const { pages } = await import(pathToFileURL(`${out}/prerender.js`));

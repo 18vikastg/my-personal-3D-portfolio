@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ROUTE } from "../ride/route";
-import { LOOP } from "./loop";
+import { LOOP, drawn } from "./loop";
 
 /** Upright screens get a picture of their own. At the start, where the back of the bus is in both, only narrow ones need it. */
 const upright = (id) => matchMedia(`(max-aspect-ratio: ${id === "top" ? "4/5" : "1/1"})`).matches;
@@ -38,7 +38,7 @@ function Pass({ state, on, under, onReady }) {
     });
     return () => { st.leave = null; show(false); };
   }, [state, under, show]);
-  return <video ref={film} className={rolling ? "on" : undefined} src={`/loops/pass-${upright("top") ? "tall" : "wide"}.mp4`} preload="auto" muted playsInline onCanPlayThrough={onReady} onError={onReady} />;
+  return <video ref={film} className={rolling ? "on" : undefined} src={drawn(`loops/pass-${upright("top") ? "tall" : "wide"}.mp4`)} preload="auto" muted playsInline onCanPlayThrough={onReady} onError={onReady} />;
 }
 
 /** One stop: painted, and `moving` where that is wanted. `as` is what it is at the moment: "on", the one that "was", or the "next". */
@@ -63,9 +63,9 @@ function Picture({ id, as, moving, state, onReady }) {
   }, [on, asked]);
   const round = (v) => { v.currentTime = LOOP.arrive + LOOP.blend; };
   return (
-    <div className={`still ${as}`} data-of={id} style={painted ? { "--w": `url(/stills/${id}-wide.webp)`, "--t": `url(/stills/${id}-tall.webp)` } : undefined}>
+    <div className={`still ${as}`} data-of={id} style={painted ? { "--w": `url(${drawn(`stills/${id}-wide.webp`)})`, "--t": `url(${drawn(`stills/${id}-tall.webp`)})` } : undefined}>
       {moving && asked && (
-        <video ref={film} className={rolling ? "on" : undefined} src={`/loops/${id}-${upright(id) ? "tall" : "wide"}.mp4`} preload="auto" muted playsInline
+        <video ref={film} className={rolling ? "on" : undefined} src={drawn(`loops/${id}-${upright(id) ? "tall" : "wide"}.mp4`)} preload="auto" muted playsInline
           onPlaying={(e) => { if (!rolling && painted) round(e.currentTarget); setRolling(true); }} onCanPlayThrough={() => { setLoaded(true); if (id !== "top") onReady(); }}
           onEnded={(e) => { round(e.currentTarget); e.currentTarget.play().catch(() => {}); }} onError={() => setPainted(true)} />
       )}
