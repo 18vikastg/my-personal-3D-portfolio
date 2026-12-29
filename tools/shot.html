@@ -28,6 +28,8 @@
   const q = new URLSearchParams(location.search), canvas = document.getElementById("c");
   const state = (window.state = { beat: 0, hold: true, still: true, snap: true, lean: +(q.get("lean") ?? 1), dpr: +(q.get("dpr") || 1) });
   window.ride = await startRide(canvas, state, q.get("q") || "high", {});
+  /** Whether the back of the bus is where the page writes on it. Then a metre is `m` pixels, and `up` of them are above the road. */
+  window.blank = (m, up) => { state.back = m && { m, x: innerWidth / 2, y: up * m }; state.glue = m ? () => {} : null; };
   /** One picture, after everything has settled. */
   window.go = (b, warm = 0) => { state.beat = b; state.snap = true; window.ride.frame(0); if (warm) window.ride.frame(warm); return window.ride.info(); };
   /** The next picture of a film: `dt` seconds later, at b. */
