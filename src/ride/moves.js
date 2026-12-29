@@ -74,12 +74,19 @@ export const MOVES = {
     hand(o, HAND_L, 0.02 + p.seed * 0.03, 1.13 - up * 0.05, 0.25, 0, 0.4, -0.3, -0.2, 0.7);
     o[NECK] = mix(0.5, 0.02, up); o[CHEST] += 0.05; o[NECK + 2] *= up;
   },
+  /** `p.eager` never lets the arm down. */
   wave(o, t, p) {
     alive(o, t, p, 0.5);
-    const up = 1 - 0.75 * pulse(t * 0.19 + p.seed, 0.26, 0.09), swing = sin(t * 8.4);
+    const up = p.eager ? 1 : 1 - 0.75 * pulse(t * 0.19 + p.seed, 0.26, 0.09), swing = sin(t * 8.4);
     towards(o, HAND_R, up, -0.41 + swing * 0.11, 1.85 - swing * 0.035, 0.09, 0, 1, 0.1, 0, 0);
     o[HAND_R + 7] = -1.2 * up;
     o[HIP + 4] += 0.03 * up; o[CHEST + 1] += 0.06 * up; o[NECK + 1] -= 0.09 * up; o[NECK] -= 0.06 * up; o[NECK + 2] *= 0.2;
+  },
+  /** At a window, with both hands on the sill. */
+  lean(o, t, p) {
+    alive(o, t, p, 0.5);
+    for (const [h, s] of [[HAND_R, -1], [HAND_L, 1]]) hand(o, h, s * 0.2, 1.2, 0.3, 1, 0.9, -0.3, 0.3, s * 0.9);
+    o[CHEST] = 0.12; o[NECK] = -0.04 + sin(t * 0.9 + p.seed * 7) * 0.05; o[NECK + 1] = drift(t * 0.4 + p.seed * 5) * 0.16;
   },
   /** A load on the head, one hand up to steady it. */
   carry(o, t, p) {
@@ -190,10 +197,10 @@ export const MOVES = {
     hand(o, HAND_R, -0.035 - c * 0.13, 1.24, 0.31, 0, 0.8, -0.2, 0, 0); hand(o, HAND_L, 0.035 + c * 0.13, 1.24, 0.31, 0, 0.8, -0.2, 0, 0);
     o[NECK + 2] *= 0.4;
   },
-  /** Jumps for joy. */
+  /** Jumps for joy, or a part of it: `p.high`. */
   cheer(o, t, p) {
     alive(o, t, p, 0.4);
-    const c = frac(t * 0.9 + p.seed), dip = smooth(0, 0.16, c) * (1 - smooth(0.2, 0.34, c)) + smooth(0.72, 0.8, c) * (1 - smooth(0.82, 1, c)), u = clamp((c - 0.28) / 0.46), air = u * (1 - u) * 4 * 0.27;
+    const c = frac(t * 0.9 + p.seed), dip = smooth(0, 0.16, c) * (1 - smooth(0.2, 0.34, c)) + smooth(0.72, 0.8, c) * (1 - smooth(0.82, 1, c)), u = clamp((c - 0.28) / 0.46), air = u * (1 - u) * 4 * 0.27 * (p.high ?? 1);
     o[HIP + 1] += air - dip * 0.13;
     for (const f of [FOOT_R, FOOT_L]) { o[f + 1] = air; o[f + 3] = air * 1.7; o[f + 2] -= air * 0.2; }
     o[CHEST] = dip * 0.2 - 0.06; o[NECK] = -0.2; o[NECK + 2] *= 0.4;

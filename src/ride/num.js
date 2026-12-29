@@ -1,3 +1,9 @@
+/**
+ * The part of the back of the bus that the page writes on, in metres: how wide it is, and how high above the
+ * road it starts and ends. The styles have the same numbers (see .back in styles.css).
+ */
+export const WORDS = { w: 2.3, top: 2.08, foot: 0.42 };
+
 /** Small seeded random, so the world is the same on every visit. */
 export function rng(seed) {
   let a = seed >>> 0;

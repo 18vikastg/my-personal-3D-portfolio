@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Builder, MY_SHIRT, beside, clamp, fitText, road, sign, smooth } from "./kit";
 import { person } from "./people";
+import { hollowBody, makeBack, roofLoad, seatRiders, sideGlass } from "./back";
 import { mood } from "./look";
 import { me } from "../story";
 
@@ -34,24 +35,25 @@ export function makeBus(mats, seed = 7) {
   const L = 5.4;
 
   const prof = new THREE.Shape();
-  prof.moveTo(-L, 0.55);
+  // only the front is solid: behind it are the people, and the windows
+  const hollow = 3.86;
+  prof.moveTo(hollow, 0.55);
   prof.lineTo(L - 0.1, 0.55);
   prof.quadraticCurveTo(L + 0.05, 0.6, L + 0.05, 1.2);
   prof.lineTo(L - 0.12, 2.0);
   prof.quadraticCurveTo(L - 0.35, 3.25, L - 0.95, 3.3);
-  prof.lineTo(-L + 0.5, 3.3);
-  prof.quadraticCurveTo(-L, 3.28, -L, 2.8);
+  prof.lineTo(hollow, 3.3);
   prof.closePath();
   const shell = new THREE.ExtrudeGeometry(prof, { depth: 2.36, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 6 });
   body.add(shell, RED, [0, 0, -1.18], [0, 0, 0], 1, { jitter: 0.015 });
+  hollowBody(body, L, hollow);
 
-  // Paint: cream window band, yellow waistline, dark skirt
+  // Paint: yellow waistline, dark skirt
   for (const z of [-1, 1]) {
-    body.box(CREAM, 9.9, 1.24, 0.05, -0.25, 1.72, z * 1.31);
     body.box(YEL, 10.3, 0.13, 0.07, -0.1, 1.5, z * 1.31);
-    body.box(YEL, 10.3, 0.06, 0.07, -0.1, 0.82, z * 1.31);
+    for (const [a, b] of [[-5.25, -4.21], [-2.79, 2.64], [4.06, 5.05]]) body.box(YEL, b - a, 0.06, 0.07, (a + b) / 2, 0.82, z * 1.31);
     body.box(DARK, 10.4, 0.2, 0.06, -0.1, 0.42, z * 1.27);
-    for (const wx of [-3.5, 3.35]) body.add(new THREE.CylinderGeometry(0.74, 0.74, 0.08, 14, 1, false, 0, Math.PI), DARK, [wx, 0.55, z * 1.31], [Math.PI / 2, z > 0 ? Math.PI / 2 : Math.PI / 2, 0], 1);
+    for (const wx of [-3.5, 3.35]) body.add(new THREE.CylinderGeometry(0.72, 0.72, 0.04, 28, 1, false, 0, Math.PI), "#17131a", [wx, 0.55, z * 1.3], [Math.PI / 2, z > 0 ? Math.PI / 2 : Math.PI / 2, 0], 1);
   }
   // Roof rack with luggage
   for (const z of [-1, 1]) body.bar(STEEL, [-4.6, 3.75, z], [3.1, 3.75, z], 0.035);
@@ -60,22 +62,16 @@ export function makeBus(mats, seed = 7) {
     for (const z of [-1, 1]) body.bar(STEEL, [x, 3.38, z], [x, 3.75, z], 0.03);
     body.bar(STEEL, [x, 3.46, -1], [x, 3.46, 1], 0.03);
   }
-  const lug = [["#d9a441", 1.1, 0.6, 1.0], ["#2c6e63", 0.9, 0.5, 0.7], ["#7b3f2b", 0.8, 0.75, 0.9], ["#c8552b", 1.2, 0.45, 1.2], ["#efe0bd", 0.9, 0.7, 0.9], ["#385b9c", 0.8, 0.5, 0.8]];
-  lug.forEach(([c, w, h, d], i) => body.box(c, w, h, d, -4 + i * 1.2, 3.48, (i % 2 ? 1 : -1) * 0.25, { r: [0, (i * 1.7) % 0.5 - 0.2, 0] }));
-  body.ball("#e9d3a0", [0.5, 0.42, 0.5], 3.0, 3.85, 0.3);
-  // Bumpers, grille, mirrors, ladder
+  roofLoad(body, L);
+  // Bumper, grille, mirrors
   body.box(STEEL, 0.25, 0.28, 2.5, L + 0.12, 0.5, 0);
   body.box(DARK, 0.06, 0.42, 1.5, L + 0.18, 0.95, 0);
   for (const z of [-0.5, -0.25, 0, 0.25, 0.5]) body.box(STEEL, 0.08, 0.36, 0.05, L + 0.2, 0.98, z);
-  body.box(STEEL, 0.2, 0.25, 2.4, -L - 0.12, 0.5, 0);
   for (const z of [-1, 1]) {
     body.bar(DARK, [L - 0.35, 2.6, z * 1.3], [L + 0.25, 2.5, z * 1.68], 0.03);
     body.box(DARK, 0.08, 0.5, 0.26, L + 0.25, 2.05, z * 1.68);
     body.cyl(CREAM, 0.23, 0.08, L + 0.16, 1.02, z * 0.95, { r: [0, 0, Math.PI / 2], fine: true });
   }
-  body.bar(STEEL, [-L - 0.14, 0.8, 0.8], [-L - 0.14, 3.6, 0.8], 0.03);
-  body.bar(STEEL, [-L - 0.14, 0.8, 0.35], [-L - 0.14, 3.6, 0.35], 0.03);
-  for (let i = 0; i < 8; i++) body.bar(STEEL, [-L - 0.14, 1 + i * 0.35, 0.35], [-L - 0.14, 1 + i * 0.35, 0.8], 0.025);
   // A marigold garland across the front
   for (let i = 0; i <= 22; i++) {
     const t = i / 22 - 0.5;
@@ -84,25 +80,14 @@ export function makeBus(mats, seed = 7) {
   g.add(body.build(mats));
 
   // Windows: glass by day, lamplight by night
-  const winMat = new THREE.MeshBasicMaterial({ color: "#17434a" });
-  mats.patch(winMat);
-  const win = new Builder(3), heads = new Builder(4);
-  for (const z of [-1, 1]) {
-    for (let i = 0; i < 7; i++) {
-      const x = -4.35 + i * 1.27;
-      win.box("#fff", 1.08, 0.82, 0.03, x, 1.94, z * 1.335, { jitter: 0 });
-      if ((i * 3 + (z > 0 ? 0 : 1)) % 4 !== 3) {
-        const c = ["#3a1c16", "#2b1b22", "#48261a"][i % 3];
-        heads.ball(c, [0.17, 0.2, 0.02], x + 0.1, 2.34, z * 1.36);
-        heads.ball(["#b34a35", "#d9a441", "#5b7fa8", "#e9e0cc"][(i * 5) % 4], [0.3, 0.2, 0.02], x + 0.1, 2.0, z * 1.355);
-      }
-    }
-    win.box("#fff", 0.8, 0.95, 0.03, 4.5, 1.85, z * 1.335, { jitter: 0 });
-  }
-  win.add(new THREE.PlaneGeometry(2.3, 1.05), "#fff", [L + 0.0, 2.05, 0], [0, Math.PI / 2, 0.16 * 0], 1, { jitter: 0 });
-  win.box("#fff", 0.04, 0.8, 1.7, -L - 0.13, 1.95, -0.25, { jitter: 0 });
-  const winG = new THREE.Mesh(win.geometry(), winMat);
-  g.add(winG, heads.build(mats));
+  const winMat = new THREE.MeshBasicMaterial({ color: "#17434a" }), paneMat = new THREE.MeshBasicMaterial({ color: "#17434a", transparent: true, depthWrite: false });
+  mats.patch(winMat); mats.patch(paneMat);
+  const win = new Builder(3), panes = new Builder(3);
+  for (const z of [-1, 1]) win.box("#fff", 0.8, 0.95, 0.03, 4.5, 1.85, z * 1.345, { jitter: 0 });
+  win.add(new THREE.PlaneGeometry(2.3, 1.05), "#fff", [L + 0.0, 2.05, 0], [0, Math.PI / 2, 0], 1, { jitter: 0 });
+  sideGlass(panes);
+  g.add(new THREE.Mesh(win.geometry(), winMat), new THREE.Mesh(panes.geometry(), paneMat));
+  seatRiders(new Builder(), g);
 
   // Lettering
   const name = sign(7.6, 0.52, (ctx, w, h) => {
@@ -136,9 +121,9 @@ export function makeBus(mats, seed = 7) {
   front.position.set(L - 0.12, 2.95, 0);
   front.rotation.y = Math.PI / 2;
   const back = new THREE.Mesh(dest.geo, destMat);
-  back.position.set(-L - 0.16, 3.02, -0.25);
+  back.position.set(-L - 0.15, 3.11, 0);
   back.rotation.y = -Math.PI / 2;
-  back.scale.setScalar(0.8);
+  back.scale.set(0.66, 0.56, 1);
   const side = new THREE.Mesh(dest.geo, destMat);
   side.position.set(2.75, 3.06, 1.36);
   side.scale.setScalar(0.8);
@@ -155,7 +140,7 @@ export function makeBus(mats, seed = 7) {
   }, 256);
   for (const s of [1, -1]) {
     const m = new THREE.Mesh(plate.geo, mats.signMat(plate.tex));
-    m.position.set(s * (L + 0.26), 0.66, 0);
+    m.position.set(s > 0 ? L + 0.26 : -L - 0.2, s > 0 ? 0.66 : 0.3, 0);
     m.rotation.y = (s * Math.PI) / 2;
     g.add(m);
   }
@@ -163,11 +148,11 @@ export function makeBus(mats, seed = 7) {
   // Wheels
   const wb = new Builder(5);
   wb.cyl("#1b1719", 0.52, 0.34, 0, -0.17, 0, { fine: true });
-  wb.cyl(STEEL, 0.27, 0.38, 0, -0.19, 0);
+  wb.cyl("#c9ccc6", 0.31, 0.36, 0, -0.18, 0, { fine: true, jitter: 0 }).cyl(STEEL, 0.25, 0.38, 0, -0.19, 0, { fine: true, jitter: 0 });
   for (let i = 0; i < 5; i++) wb.ball("#d9d3c4", 0.05, Math.cos(i * 1.257) * 0.17, 0.2, Math.sin(i * 1.257) * 0.17);
   const wheelGeo = wb.geometry();
   const wheels = [];
-  for (const x of [-3.5, 3.35]) for (const z of [-1.12, 1.12]) {
+  for (const x of [-3.5, 3.35]) for (const z of [-1.17, 1.17]) {
     const w = new THREE.Group();
     const m = new THREE.Mesh(wheelGeo, mats.lit);
     m.rotation.x = z > 0 ? Math.PI / 2 : -Math.PI / 2;
@@ -211,24 +196,32 @@ export function makeBus(mats, seed = 7) {
   // At the last stop he rides on the roof, the way you do when you want to see where you are going
   const rider = person(new Builder(), 0.9, 0.1, MY_SHIRT, { on: g, y: 3.42, r: Math.PI / 2, pose: "sit", seat: 0.42, close: true, eyes: 0 });
 
+  const rear = makeBack(mats, g, L);
+
   const day = new THREE.Color("#1c4a50"), lamp = new THREE.Color("#ffc766");
   let last = null, roll = 0, sway = 0;
   return {
-    group: g, rider,
+    group: g, rider, rear,
     setBoard(main, small) {
       board = { main: main.toUpperCase(), small };
       dest.paint();
     },
-    update(s, t, dt) {
-      const v = last === null || dt === 0 ? 0 : clamp((s - last) / dt, -60, 60);
-      roll -= last === null ? 0 : (s - last) / 0.52;
+    /** `run` is how fast the country goes by where the bus itself stays in its place, and `aside` how far it has moved over. */
+    update(s, t, dt, run = 0, aside = 0) {
+      // from one country to another is no drive
+      const way = last === null || Math.abs(s - last) > 400 ? 0 : s - last;
+      const v = dt === 0 ? 0 : clamp(way / dt, -60, 60) + run;
+      roll -= (way + run * dt) / 0.52;
       last = s;
       sway += (clamp(Math.abs(v) / 14) - sway) * 0.08;
-      beside(s, road.lane(s), 0.02, g.position);
+      beside(s, road.lane(s) - aside, 0.02, g.position);
       g.rotation.set(Math.sin(t * 2.3) * 0.008 * sway, road.yaw(s), Math.atan(road.dy(s)) + Math.sin(t * 3.1) * 0.004 * sway);
       g.position.y += Math.abs(Math.sin(t * 9)) * 0.015 * (0.3 + sway);
       for (const w of wheels) w.rotation.z = roll;
-      winMat.color.copy(day).lerp(lamp, mood.night);
+      const late = smooth(0.25, 0.9, mood.night);
+      winMat.color.copy(day).lerp(lamp, late);
+      paneMat.color.copy(winMat.color);
+      paneMat.opacity = 0.2 + 0.5 * late;
       beamMat.uniforms.uA.value = smooth(0.4, 0.95, mood.night);
       return v;
     },
