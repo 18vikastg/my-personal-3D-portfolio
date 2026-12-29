@@ -1,4 +1,4 @@
-/* A 5 by 7 dot font for the phone. Each letter is seven rows, each row one
+/* A 5 by 7 dot font for the phone on the repair table. Each letter is seven rows, each row one
    character: 0 to 9, then A to V, for the five dots as a number up to 31. */
 const F = {
   A: "EHHVHHH", B: "UHHUHHU", C: "EHGGGHE", D: "UHHHHHU", E: "VGGUGGV", F: "VGGUGGG", G: "EHGNHHE", H: "HHHVHHH", I: "E44444E", J: "72222IC",

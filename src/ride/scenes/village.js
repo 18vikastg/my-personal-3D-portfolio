@@ -126,17 +126,24 @@ function paddies(b, mats, r) {
       x0 = x1;
     }
   }
+  const sheet = paddyWater(water);
+  const group = new THREE.Group();
+  group.add(sheet.mesh, scatter(plants.row(), mats.crop, rows, 0.09, false));
+  return { group, update: sheet.update };
+}
+/** Water between the rice, from a list of corners: it has the sky in it, and rings where the drops land. */
+export function paddyWater(corners) {
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(water, 3));
+  g.setAttribute("position", new THREE.Float32BufferAttribute(corners, 3));
   const u = { uSky: { value: mood.mid }, uLow: { value: mood.low }, uFog: { value: mood.fog }, uRain: { value: 0 }, uNear: { value: 1 }, uFar: { value: 2 }, uTime: U.uTime };
-  const sheet = new THREE.Mesh(g, new THREE.ShaderMaterial({
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
     uniforms: u,
-    vertexShader: `varying vec3 vP; varying float vZ; void main(){ vP = position; vec4 m = modelViewMatrix*vec4(position,1.); vZ = -m.z; gl_Position = projectionMatrix*m; }`,
+    vertexShader: `varying vec3 vP, vW; varying float vZ; void main(){ vP = position; vW = (modelMatrix*vec4(position,1.)).xyz; vec4 m = modelViewMatrix*vec4(position,1.); vZ = -m.z; gl_Position = projectionMatrix*m; }`,
     fragmentShader: `
-      uniform vec3 uSky, uLow, uFog; uniform float uRain, uTime, uNear, uFar; varying vec3 vP; varying float vZ;
+      uniform vec3 uSky, uLow, uFog; uniform float uRain, uTime, uNear, uFar; varying vec3 vP, vW; varying float vZ;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
       void main(){
-        vec3 v = normalize(cameraPosition - vP);
+        vec3 v = normalize(cameraPosition - vW);
         float up = pow(1. - clamp(v.y, 0., 1.), 2.2);
         vec3 c = mix(vec3(.05,.13,.085), mix(uSky, uLow, .35), .22 + .7*up);
         // rings where the drops land
@@ -152,9 +159,7 @@ function paddies(b, mats, r) {
         #include <colorspace_fragment>
       }`,
   }));
-  const group = new THREE.Group();
-  group.add(sheet, scatter(plants.row(), mats.crop, rows, 0.09, false));
-  return { group, update() { u.uRain.value = mood.rain; u.uNear.value = mood.near; u.uFar.value = mood.far; } };
+  return { mesh, update() { u.uRain.value = mood.rain; u.uNear.value = mood.near; u.uFar.value = mood.far; } };
 }
 function bank(b, a, c) {
   const m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2], dx = c[0] - a[0], dz = c[2] - a[2];
@@ -213,13 +218,18 @@ function window3(b, x, y, z, lit = true) {
   for (let k = -1; k <= 1; k++) b.box("#4b2c20", 0.06, 0.98, 0.1, x + k * 0.3, y + 0.18, z + 0.08);
 }
 function cottage(b, x, d, s, wall) {
-  b.roadside(x, d, ground(x, d), Math.sin(x) * 0.25).at(0, 0, 0, 0, s);
+  b.roadside(x, d, ground(x, d), Math.sin(x) * 0.25);
+  smallHouse(b, s, wall, Math.sin(x * 7) > -0.2, Math.sin(x * 5) > 0);
+  b.end();
+}
+export function smallHouse(b, s, wall, lit, lit2 = lit) {
+  b.at(0, 0, 0, 0, s);
   b.box("#a4553a", 11.4, 0.5, 8, 0, -0.1, 0.4).box(wall, 9.4, 3, 5, 0, 0.4, -0.6).box(BASE, 9.5, 0.7, 5.1, 0, 0.4, -0.6);
   tiles(b, 11.8, 2.9, 8.8, 3.2, 0.1);
   for (let i = 0; i < 4; i++) b.cyl(WOOD, 0.13, 2.9, -4.6 + i * 3.07, 0.4, 3.6);
   b.box(WOOD, 1.3, 2.1, 0.12, 0.4, 0.42, 1.96);
-  window3(b, -2.7, 1.3, 1.95, Math.sin(x * 7) > -0.2); window3(b, 3.1, 1.3, 1.95, Math.sin(x * 5) > 0);
-  b.end().end();
+  window3(b, -2.7, 1.3, 1.95, lit); window3(b, 3.1, 1.3, 1.95, lit2);
+  b.end();
 }
 
 /** Home: a small tiled house with a veranda, and the table where the phones get fixed. */
@@ -383,7 +393,7 @@ function egrets() {
  * `fix` is null, then { step, t }: 1 takes the battery out, 2 puts it back and it wakes.
  */
 function repairBench(mats) {
-  const p = handset(mats, 1);
+  const p = handset(mats);
   const table = beside(HOUSE, -18), yaw = road.yaw(HOUSE);
   table.add(new THREE.Vector3(TABLE.x - 0.7, 1.33, TABLE.z + 0.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
   const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yaw + 0.5));

@@ -7,6 +7,8 @@ import { clamp, mix } from "./kit";
  */
 const L = {
   monsoon: { top: "#6fa49b", mid: "#b9d3bd", low: "#e6ecca", fog: "#b7d1bb", near: 45, far: 270, sun: "#fff3cf", sunI: 2.1, amb: "#c6e3da", gnd: "#4b6b4b", ambI: 1.7, dir: [-0.45, 0.8, 0.55], rain: 1, night: 0, ink: "#0d3a35", disc: 0 },
+  // the same rain, from the road: closer, darker, and with the lamps on
+  behind: { top: "#5f9a92", mid: "#a3c8b4", low: "#dfe9c6", fog: "#aecdb8", near: 14, far: 130, sun: "#fbf6dc", sunI: 2.7, amb: "#c6e2d8", gnd: "#4c6a55", ambI: 1.75, dir: [-0.72, 0.62, 0.34], rain: 1, night: 0.24, ink: "#0d3a35", disc: 0 },
   clearing: { top: "#4f9fa3", mid: "#f3dc92", low: "#ffd25e", fog: "#e9d596", near: 60, far: 330, sun: "#ffe6a6", sunI: 2.9, amb: "#cfe6d2", gnd: "#7a6a3c", ambI: 1.35, dir: [-0.6, 0.65, 0.6], rain: 0.12, night: 0, ink: "#173f37", disc: 0 },
   noon: { top: "#1f8fb0", mid: "#ffd05a", low: "#ffb02e", fog: "#fbc35a", near: 80, far: 420, sun: "#fff0c0", sunI: 3.1, amb: "#ffe2a8", gnd: "#a3662f", ambI: 1.25, dir: [-0.5, 0.75, 0.55], rain: 0, night: 0, ink: "#4a1f14", disc: 0.6 },
   morning: { top: "#4fa9c4", mid: "#c6e6de", low: "#fff0c2", fog: "#d5e6d0", near: 60, far: 330, sun: "#ffe9b0", sunI: 2.6, amb: "#cfe2ee", gnd: "#8c7a62", ambI: 1.5, dir: [-0.42, 0.3, 0.86], rain: 0, night: 0, ink: "#1d3a44", disc: 0 },
@@ -25,33 +27,20 @@ for (const k of Object.keys(L)) {
   L[k].dir = new THREE.Vector3(...L[k].dir).normalize();
 }
 
-export const mood = { dir: new THREE.Vector3() };
+/** The light right now. `thick` is how thick the cloud is that the road goes through, from 0 to 1. */
+export const mood = { dir: new THREE.Vector3(), thick: 0 };
 for (const c of COLORS) mood[c] = new THREE.Color();
 for (const n of NUMS) mood[n] = 0;
 
-export function setMood(a, b, t) {
+export function setMood(a, b, t, thick = 0) {
   const A = L[a], B = L[b];
   for (const c of COLORS) mood[c].copy(A[c]).lerp(B[c], t);
   for (const n of NUMS) mood[n] = mix(A[n], B[n], t);
+  mood.thick = thick;
+  mood.near = mix(mood.near, 4, thick);
+  mood.far = mix(mood.far, 15, thick);
   mood.dir.copy(A.dir).lerp(B.dir, t).normalize();
 }
-
-/* The phone's screen: its size in dots, and four greens from ink to backlight */
-export const LCD = { cols: 96, rows: 54 };
-export const GREENS = { uTone0: { value: new THREE.Color("#17261a") }, uTone1: { value: new THREE.Color("#47662b") }, uTone2: { value: new THREE.Color("#8fb03a") }, uTone3: { value: new THREE.Color("#cbe66a") } };
-export const TONES = `
-  uniform vec3 uTone0, uTone1, uTone2, uTone3;
-  float bayer(vec2 c){
-    vec2 p = mod(c, 4.), q = mod(p, 2.), r = floor(p / 2.);
-    float a = q.x * 2. + q.y * 3. - q.x * q.y * 4., b = r.x * 2. + r.y * 3. - r.x * r.y * 4.;
-    return (a * 4. + b + .5) / 16.;
-  }
-  // How bright a colour looks on the phone. Red counts against it, so the bus is the darkest thing there.
-  float luma(vec3 c){ vec3 s = pow(clamp(c, 0., 1.), vec3(.4545)); return clamp((dot(s, vec3(-.14,.95,.19)) - .05) * 1.27, 0., 1.); }
-  // Dots only where two tones meet, so big shapes stay flat
-  float step4(float l, float b){ return clamp(floor(l * 3. + .5 + (b - .5) * .62) / 3., 0., 1.); }
-  vec3 greens(float t){ return t < .17 ? uTone0 : t < .5 ? uTone1 : t < .84 ? uTone2 : uTone3; }
-`;
 
 /* Shared shader values */
 export const U = {
@@ -131,7 +120,7 @@ export function materials() {
 export function sky() {
   const uniforms = {
     uTop: { value: mood.top }, uMid: { value: mood.mid }, uLow: { value: mood.low },
-    uDir: { value: new THREE.Vector3() }, uDisc: { value: 0 }, uSun: { value: mood.sun }, uTime: U.uTime, uNight: U.uNight,
+    uDir: { value: new THREE.Vector3() }, uDisc: { value: 0 }, uSun: { value: mood.sun }, uTime: U.uTime, uNight: U.uNight, uFog: { value: mood.fog }, uThick: { value: 0 },
   };
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(900, 32, 20),
@@ -139,7 +128,7 @@ export function sky() {
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms,
       vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
       fragmentShader: `
-        uniform vec3 uTop, uMid, uLow, uDir, uSun; uniform float uDisc, uTime, uNight; varying vec3 vD;
+        uniform vec3 uTop, uMid, uLow, uDir, uSun, uFog; uniform float uDisc, uTime, uNight, uThick; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
           return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
@@ -155,6 +144,7 @@ export function sky() {
           float s = dot(d, normalize(uDir));
           c = mix(c, uSun, smoothstep(.9965,.9972,s) * uDisc);
           c += uSun * pow(max(s,0.), 18.) * .22 * uDisc;
+          c = mix(c, uFog, uThick);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`,
@@ -177,7 +167,7 @@ export class Print {
     this.u = {
       tC: { value: this.rt.texture }, tD: { value: this.rt.depthTexture }, uPx: { value: new THREE.Vector2() },
       uInk: { value: mood.ink }, uNear: { value: 0.3 }, uFar: { value: 1000 },
-      uScale: { value: 1 }, uTime: U.uTime, uSoft: { value: 0 }, uFocus: { value: 6 }, uGrain: { value: 0.032 },
+      uScale: { value: 1 }, uTime: U.uTime, uSoft: { value: 0 }, uFocus: { value: 6 }, uGrain: { value: 0.032 }, uReach: { value: new THREE.Vector2(50, 130) },
     };
     this.scene = new THREE.Scene();
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -189,7 +179,7 @@ export class Print {
         uniforms: this.u, depthTest: false, depthWrite: false,
         vertexShader: `varying vec2 vUv; void main(){ vUv = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }`,
         fragmentShader: `
-          uniform sampler2D tC, tD; uniform vec2 uPx; uniform vec3 uInk; uniform float uNear, uFar, uScale, uTime, uSoft, uFocus, uGrain; varying vec2 vUv;
+          uniform sampler2D tC, tD; uniform vec2 uPx; uniform vec3 uInk; uniform float uNear, uFar, uScale, uTime, uSoft, uFocus, uGrain; uniform vec2 uReach; varying vec2 vUv;
           float z(vec2 o){ float d = texture2D(tD, vUv + o*uPx).x; return uNear*uFar/(uFar - d*(uFar-uNear)); }
           float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
           vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.)), vec3(1./2.4))-.055, step(.0031308,c)); }
@@ -213,7 +203,7 @@ export class Print {
             }
             float l = z(vec2(-w,0.)), r = z(vec2(w,0.)), u = z(vec2(0.,w)), d = z(vec2(0.,-w));
             float lap = abs(l + r - 2.*c0) + abs(u + d - 2.*c0);
-            float edge = smoothstep(.02, .06, lap / c0) * (1. - smoothstep(50., 130., c0)) * (1. - min(1., blur*1.6));
+            float edge = smoothstep(.02, .06, lap / c0) * (1. - smoothstep(uReach.x, uReach.y, c0)) * (1. - min(1., blur*1.6));
             c = mix(c, uInk, edge * .62);
             vec3 s = srgb(c);
             float lum = dot(s, vec3(.3,.59,.11));
@@ -238,6 +228,8 @@ export class Print {
   render(scene, camera) {
     this.u.uNear.value = camera.near;
     this.u.uFar.value = camera.far;
+    // no line around what the mist hides
+    this.u.uReach.value.set(Math.min(50, mood.far * 0.4), Math.min(130, mood.far));
     this.r.setRenderTarget(this.rt);
     this.r.render(scene, camera);
     this.r.setRenderTarget(null);
@@ -246,60 +238,4 @@ export class Print {
   dispose() {
     this.rt.dispose();
   }
-}
-
-/**
- * The village as a phone would show it: drawn very small, then blown up as dots.
- * tone 0 is the four greens, 1 is a few flat colours, 2 is everything.
- */
-export class Dots {
-  constructor(renderer) {
-    this.r = renderer;
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
-    this.u = { tC: { value: this.rt.texture }, uCells: { value: new THREE.Vector2() }, uTone: { value: 0 }, uGrid: { value: 1 }, ...GREENS };
-    this.scene = new THREE.Scene();
-    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-    const tri = new THREE.BufferGeometry();
-    tri.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-    const quad = new THREE.Mesh(tri, new THREE.ShaderMaterial({
-      uniforms: this.u, depthTest: false, depthWrite: false,
-      vertexShader: `varying vec2 v; void main(){ v = position.xy*.5+.5; gl_Position = vec4(position.xy,0.,1.); }`,
-      fragmentShader: `
-        uniform sampler2D tC; uniform vec2 uCells; uniform float uTone, uGrid; varying vec2 v;
-        ${TONES}
-        vec3 srgb(vec3 c){ return mix(c*12.92, 1.055*pow(max(c,vec3(0.)), vec3(1./2.4))-.055, step(.0031308,c)); }
-        void main(){
-          vec2 cell = floor(v*uCells), f = fract(v*uCells);
-          vec3 c = texture2D(tC, (cell+.5)/uCells).rgb;
-          float b = bayer(cell);
-          vec3 g = srgb(greens(step4(luma(c), b)));
-          vec3 s = srgb(clamp(c, 0., 1.));
-          float n = mix(5., 12., clamp(uTone - 1., 0., 1.));
-          vec3 few = clamp(floor((s*1.1-.05)*n + .5 + (b-.5)*.7)/n, 0., 1.);
-          vec3 o = mix(g, few, clamp(uTone, 0., 1.));
-          float gap = smoothstep(0., .14, f.x) * smoothstep(0., .14, f.y);
-          o *= 1. - .16 * (1.-gap) * uGrid;
-          vec2 q = v - .5; o *= 1. - dot(q,q)*.22;
-          gl_FragColor = vec4(o, 1.);
-        }`,
-    }));
-    quad.frustumCulled = false;
-    this.scene.add(quad);
-  }
-  /** Draws the scene `rows` dots high into the small picture. */
-  shoot(scene, camera, rows, aspect) {
-    const cols = Math.max(8, Math.round(rows * aspect));
-    if (this.rt.width !== cols || this.rt.height !== rows) this.rt.setSize(cols, rows);
-    this.u.uCells.value.set(cols, rows);
-    this.r.setRenderTarget(this.rt);
-    this.r.render(scene, camera);
-    this.r.setRenderTarget(null);
-  }
-  show(tone, grid) {
-    this.u.uTone.value = tone;
-    this.u.uGrid.value = grid;
-    this.r.setRenderTarget(null);
-    this.r.render(this.scene, this.cam);
-  }
-  dispose() { this.rt.dispose(); }
 }
