@@ -82,6 +82,12 @@ export const MOVES = {
     o[HAND_R + 7] = -1.2 * up;
     o[HIP + 4] += 0.03 * up; o[CHEST + 1] += 0.06 * up; o[NECK + 1] -= 0.09 * up; o[NECK] -= 0.06 * up; o[NECK + 2] *= 0.2;
   },
+  /** An arm out of the driver's window that waves you past. `p.out` is how far out it is. */
+  beckon(o, t, p) {
+    alive(o, t, p, 0.2);
+    const a = t * 6.4;
+    hand(o, HAND_R, -0.24 - 0.5 * p.out, 1.42 + cos(a) * 0.09, 0.08 + sin(a) * 0.2, 0, 0.1, -0.9, -0.3 + sin(a) * 0.4, -1.5);
+  },
   /** At a window, with both hands on the sill. */
   lean(o, t, p) {
     alive(o, t, p, 0.5);

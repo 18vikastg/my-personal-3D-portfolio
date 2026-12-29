@@ -158,6 +158,9 @@ export function makeBack(mats, g, L) {
     person(b, -4.5, -0.82, "#f7f1df", { ...at, y: 0.92, r: Math.PI / 2, hair: "grey", towel: true, extra: "#c8323c" }),
   ];
 
+  // The driver. All you ever see of him is the arm that waves you past, so it is a big one
+  const driver = person(b, 4.4, 0.94, "#c9a660", { on: g, y: 0.2, s: 1.42, r: Math.PI / 2, pose: "beckon", out: 0, eyes: 0 });
+
   // The lamps glow in the rain
   const lights = [-1, 1].flatMap((s) => LAMPS.slice(0, 2).map(([y], i) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), halo(i ? "#ff2417" : "#ffa21a", 0));
@@ -182,6 +185,8 @@ export function makeBack(mats, g, L) {
      */
     update({ t, dt, horn, seen, words, give = 0, run }) {
       for (const p of people) p.shown = seen;
+      driver.shown = seen && give > 0.02;
+      driver.out = clamp(give * 1.6);
       paint.visible = words;
       if (!seen) return;
       const heard = horn > 0.02;
